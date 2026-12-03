@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/IcpInfo/IcpInfo.csproj" />
+  <Project Path="tests/IcpInfo.Tests/IcpInfo.Tests.csproj" />
+</Solution>

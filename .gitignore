@@ -1,0 +1,21 @@
+# --- OS ---
+Thumbs.db
+Desktop.ini
+
+# --- Editors and IDEs ---
+.vs/
+.idea/
+*.user
+.vscode/*
+
+# --- Claude Code (personal settings) ---
+.claude/settings.local.json
+
+# --- .NET ---
+[Bb]in/
+[Oo]bj/
+TestResults/
+
+# --- App output ---
+dist/
+*.log

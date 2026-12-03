@@ -1,0 +1,28 @@
+// ICP Info settings. Changes apply as soon as the file is saved.
+{
+  // Most screen updates per second (1-30). Each update takes about 28 ms on the USB cable.
+  "refreshRate": 20,
+
+  // While one of these programs runs, ICP Info leaves the screen to SimAppPro.
+  "pauseWhileRunning": [ "Falcon BMS.exe" ],
+
+  // Your controllers and what each of their axes shows on the ICP.
+  // The tray menu's "Show controllers" lists every connected controller with the line to copy here.
+  //   "name": only for you to read.
+  //   "guid": the controller's DirectInput id, the one DCS puts in its file names.
+  //   "usb":  its USB id "VVVV:PPPP". When Windows gives the controller a new guid (another USB port
+  //           or hub, a Windows reinstall), the only connected controller with this USB id is used.
+  //   "axes": what each axis shows, as "indicator": "axis". A minus in front inverts it: "-JOY_X".
+  //           Indicators: roll, pitch, rudder, throttle, brakeLeft, brakeRight, collective, and
+  //           throttle2 to throttle4 for more engines (they share the throttle bar, left to right).
+  //           Axes, with DCS names: JOY_X, JOY_Y, JOY_Z, JOY_RX, JOY_RY, JOY_RZ, JOY_SLIDER1, JOY_SLIDER2.
+  //           An indicator no axis shows stays empty; without "collective" there is no collective bar.
+  // Example:
+  //   { "name": "VPforce Rhino FFB Joystick", "guid": "2C384580-DFC6-11F1-8001-444553540000", "usb": "FFFF:2055",
+  //     "axes": { "roll": "JOY_X", "pitch": "JOY_Y" } },
+  "controllers": [
+  ],
+
+  // Notches on the throttle bar, in percent of its travel, for example [ 80 ] for an afterburner detent.
+  "throttleDetents": [ ]
+}
