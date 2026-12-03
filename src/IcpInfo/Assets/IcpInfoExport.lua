@@ -1,0 +1,275 @@
+local lfs = require('lfs')
+
+package.path = package.path .. ';' .. lfs.currentdir() .. '/LuaSocket/?.lua'
+package.cpath = package.cpath .. ';' .. lfs.currentdir() .. '/LuaSocket/?.dll'
+
+local socket = require('socket')
+
+local HOST = '127.0.0.1'
+local APP_PORT = 42090
+local COMMAND_PORT = 42091
+local SEND_INTERVAL = 0.05
+local PROBE_CHUNK = 250
+local PROBE_STEP = 0.002
+
+local sender
+local receiver
+local nextSendAt = 0
+local args = {}
+local params = {}
+local paramHandles = {}
+local probeFrom
+local probeTo
+local probeNext
+local probeSent = {}
+local savedParamsFor
+local lastError
+
+local upstreamStart = LuaExportStart
+local upstreamAfterNextFrame = LuaExportAfterNextFrame
+local upstreamStop = LuaExportStop
+
+local function report(err)
+  local message = tostring(err)
+  if message == lastError then return end
+  lastError = message
+  log.write('ICPINFO', log.ERROR, message)
+end
+
+local function callUpstream(upstream, name)
+  if not upstream then return end
+  local succeeded, err = pcall(upstream)
+  if not succeeded then report('Error in the ' .. name .. ' of another export script: ' .. tostring(err)) end
+end
+
+local function number(value)
+  if type(value) == 'string' then value = tonumber(value) end
+  if type(value) == 'number' and value == value and value ~= math.huge and value ~= -math.huge then return value end
+  return nil
+end
+
+local function add(lines, key, value)
+  value = number(value)
+  if value then lines[#lines + 1] = key .. ' ' .. string.format('%.4f', value) end
+end
+
+local function call(name, ...)
+  local f = _G[name]
+  if type(f) ~= 'function' then return nil end
+  local succeeded, result = pcall(f, ...)
+  if succeeded then return result end
+  return nil
+end
+
+local function cockpitParams()
+  if type(list_cockpit_params) ~= 'function' then return nil end
+  local succeeded, text = pcall(list_cockpit_params)
+  if succeeded and type(text) == 'string' then return text end
+  return nil
+end
+
+local function saveCockpitParams(aircraft, suffix)
+  local text = cockpitParams()
+  if not text then return end
+  local name = tostring(aircraft):gsub('[^%w%-_]', '_')
+  local file = io.open(lfs.writedir() .. 'Logs/IcpInfo-cockpit-params-' .. name .. suffix .. '.txt', 'w')
+  if not file then return end
+  file:write('-- ', tostring(aircraft), '\n', text)
+  file:close()
+end
+
+local function readCommands(aircraft)
+  if not receiver then return end
+  while true do
+    local data = receiver:receive()
+    if not data then return end
+    local argList = data:match('^args%s*(.*)$')
+    if argList then
+      args = {}
+      for value in argList:gmatch('%d+') do args[#args + 1] = tonumber(value) end
+    end
+    local paramList = data:match('^params%s*(.*)$')
+    if paramList then
+      params = {}
+      paramHandles = {}
+      for name in paramList:gmatch('%S+') do params[#params + 1] = name end
+    end
+    local from, to = data:match('^probe%s+(%d+)%s+(%d+)')
+    if from then
+      probeFrom = tonumber(from)
+      probeTo = tonumber(to)
+      probeNext = probeFrom
+      probeSent = {}
+      saveCockpitParams(aircraft, '-discovery')
+      log.write('ICPINFO', log.INFO, 'Probing cockpit arguments ' .. from .. ' to ' .. to)
+    elseif data:match('^probe%s+off') then
+      probeFrom = nil
+    end
+  end
+end
+
+local function readParams(lines)
+  if #params == 0 then return end
+  local values = {}
+  if type(get_param_handle) == 'function' then
+    for _, name in ipairs(params) do
+      local handle = paramHandles[name]
+      if handle == nil then
+        local succeeded, result = pcall(get_param_handle, name)
+        handle = succeeded and result or false
+        paramHandles[name] = handle
+      end
+      if handle then
+        local succeeded, value = pcall(handle.get, handle)
+        value = succeeded and number(value) or nil
+        if value then values[#values + 1] = name .. ':' .. string.format('%.4f', value) end
+      end
+    end
+  else
+    local text = cockpitParams()
+    if not text then return end
+    text = '\n' .. text
+    for _, name in ipairs(params) do
+      local value = number(text:match('\n' .. name:gsub('%p', '%%%0') .. ':([^\n]*)'))
+      if value then values[#values + 1] = name .. ':' .. string.format('%.4f', value) end
+    end
+  end
+  if #values > 0 then lines[#lines + 1] = 'params ' .. table.concat(values, ' ') end
+end
+
+local function probe(device, lines)
+  if not probeFrom or not device then return end
+  lines[#lines + 1] = 'probing 1'
+  local values = {}
+  for _ = 1, PROBE_CHUNK do
+    local arg = probeNext
+    local succeeded, value = pcall(device.get_argument_value, device, arg)
+    if succeeded and type(value) == 'number' then
+      local last = probeSent[arg]
+      if last == nil and value == 0 then
+        probeSent[arg] = 0
+      elseif last == nil or math.abs(value - last) > PROBE_STEP then
+        probeSent[arg] = value
+        values[#values + 1] = arg .. ':' .. string.format('%.4f', value)
+      end
+    end
+    probeNext = probeNext + 1
+    if probeNext > probeTo then probeNext = probeFrom end
+  end
+  if #values > 0 then lines[#lines + 1] = 'probe ' .. table.concat(values, ' ') end
+end
+
+local function state(self)
+  local lines = { 'icpinfo 1', 'aircraft ' .. tostring(self.Name) }
+  add(lines, 'seat', call('LoGetPlayerSeat'))
+  add(lines, 'ias', call('LoGetIndicatedAirSpeed'))
+  add(lines, 'tas', call('LoGetTrueAirSpeed'))
+  local velocity = call('LoGetVectorVelocity')
+  if velocity and velocity.x and velocity.z then add(lines, 'gs', math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)) end
+  add(lines, 'mach', call('LoGetMachNumber'))
+  add(lines, 'alt', call('LoGetAltitudeAboveSeaLevel'))
+  add(lines, 'agl', call('LoGetAltitudeAboveGroundLevel'))
+  add(lines, 'ralt', call('LoGetRadarAltimeter'))
+  add(lines, 'vs', call('LoGetVerticalVelocity'))
+  add(lines, 'hdg', call('LoGetMagneticYaw'))
+  local acceleration = call('LoGetAccelerationUnits')
+  if acceleration then add(lines, 'g', acceleration.y) end
+  add(lines, 'aoa', call('LoGetAngleOfAttack'))
+  local engine = call('LoGetEngineInfo')
+  if engine then
+    if engine.fuel_internal then add(lines, 'fuel', engine.fuel_internal + (engine.fuel_external or 0)) end
+    if engine.RPM then
+      add(lines, 'rpm1', engine.RPM.left)
+      add(lines, 'rpm2', engine.RPM.right)
+    end
+  end
+  local mech = call('LoGetMechInfo')
+  if mech then
+    if mech.gear then add(lines, 'gear', mech.gear.value) end
+    if mech.flaps then add(lines, 'flaps', mech.flaps.value) end
+    if mech.wheelbrakes then
+      add(lines, 'wbrake', mech.wheelbrakes.value)
+      add(lines, 'wbrakestatus', mech.wheelbrakes.status)
+    end
+  end
+  local start = call('LoGetMissionStartTime')
+  local now = call('LoGetModelTime')
+  if start and now then add(lines, 'clock', start + now) end
+  if type(get_param_handle) == 'function' then lines[#lines + 1] = 'paramhandles 1' end
+
+  readParams(lines)
+  local device = GetDevice and GetDevice(0)
+  probe(device, lines)
+  if #args > 0 and device then
+    local values = {}
+    for _, arg in ipairs(args) do
+      local succeeded, value = pcall(device.get_argument_value, device, arg)
+      if succeeded and type(value) == 'number' then values[#values + 1] = arg .. ':' .. string.format('%.4f', value) end
+    end
+    lines[#lines + 1] = 'args ' .. table.concat(values, ' ')
+  end
+
+  return table.concat(lines, '\n')
+end
+
+local function send(text)
+  if not sender then return end
+  local succeeded, err = pcall(sender.send, sender, text)
+  if not succeeded then report(err) end
+end
+
+function LuaExportStart()
+  callUpstream(upstreamStart, 'LuaExportStart')
+  local succeeded, err = pcall(function()
+    sender = socket.udp()
+    sender:settimeout(0)
+    sender:setpeername(HOST, APP_PORT)
+    receiver = socket.udp()
+    receiver:settimeout(0)
+    if not receiver:setsockname(HOST, COMMAND_PORT) then
+      receiver:close()
+      receiver = nil
+    end
+  end)
+  if not succeeded then report(err) end
+  args = {}
+  params = {}
+  paramHandles = {}
+  probeFrom = nil
+  savedParamsFor = nil
+  nextSendAt = 0
+  log.write('ICPINFO', log.INFO, 'ICP Info export started; get_param_handle ' .. (type(get_param_handle) == 'function' and 'available' or 'not available'))
+end
+
+function LuaExportAfterNextFrame()
+  callUpstream(upstreamAfterNextFrame, 'LuaExportAfterNextFrame')
+  local now = socket.gettime()
+  if now < nextSendAt then return end
+  nextSendAt = now + SEND_INTERVAL
+  local succeeded, err = pcall(function()
+    local self = call('LoGetSelfData')
+    local aircraft = self and self.Name
+    readCommands(aircraft)
+    if not aircraft then
+      send('icpinfo 1\nidle')
+      return
+    end
+    if savedParamsFor ~= aircraft then
+      savedParamsFor = aircraft
+      saveCockpitParams(aircraft, '')
+    end
+    send(state(self))
+  end)
+  if not succeeded then report(err) end
+end
+
+function LuaExportStop()
+  callUpstream(upstreamStop, 'LuaExportStop')
+  pcall(function()
+    send('icpinfo 1\nstop')
+    if sender then sender:close() end
+    if receiver then receiver:close() end
+  end)
+  sender = nil
+  receiver = nil
+end

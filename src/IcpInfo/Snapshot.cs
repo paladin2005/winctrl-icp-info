@@ -13,7 +13,7 @@ internal static class Snapshot
     var values = new ControlSources(settings).Read(controllers);
 
     var frame = new FrameBuffer();
-    new ControlsLayout(settings, DedFont.Load()).Draw(frame, values);
+    new ControlsLayout(settings, DedFont.Load()).Draw(frame, values, ControlsLayout.ControllerLines(values));
     WritePbm(frame, path);
   }
 

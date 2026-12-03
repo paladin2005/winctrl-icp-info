@@ -9,14 +9,20 @@ internal sealed class Indicator(SettingsFile settingsFile)
   private static readonly long KeepAliveTicks = Stopwatch.Frequency * 2;
   private static readonly TimeSpan PausedWait = TimeSpan.FromMilliseconds(250);
   private static readonly string[] NoAxesScreen = ["NO AXES SET UP YET", "TRAY ICON MENU:", "SHOW CONTROLLERS, THEN", "OPEN SETTINGS"];
+  private static readonly string[] WaitingLines = ["WAITING", "FOR DCS"];
 
   private readonly AutoResetEvent _wake = new(false);
   private volatile bool _manualPause;
+  private volatile bool _discover;
+  private volatile bool _reload;
   private volatile string _status = "Starting";
+  private volatile string _mode = "auto";
 
   public event Action? StatusChanged;
 
   public string Status => _status;
+
+  public string Mode => _mode;
 
   public bool ManualPause
   {
@@ -28,9 +34,30 @@ internal sealed class Indicator(SettingsFile settingsFile)
     }
   }
 
+  public bool Discovering => _discover;
+
+  public void ToggleDiscovery()
+  {
+    _discover = !_discover;
+    _wake.Set();
+  }
+
+  public void ReloadSettings()
+  {
+    _reload = true;
+    _wake.Set();
+  }
+
   public void Run(CancellationToken cancellation)
   {
     using var controllers = new Controllers();
+    using var link = DcsLink.TryOpen(out var linkMessage);
+    Log.Write(linkMessage);
+    var check = new ProfileCheck();
+    ProbeRecorder? recorder = null;
+    var twinSessions = new HashSet<string>(StringComparer.Ordinal);
+    var families = new Dictionary<string, string>(StringComparer.Ordinal);
+    long nextProbeRequest = 0;
     var font = DedFont.Load();
     var frame = new FrameBuffer();
     var sent = new byte[IcpProtocol.FrameBytes];
@@ -42,12 +69,16 @@ internal sealed class Indicator(SettingsFile settingsFile)
     var settingsStamp = DateTime.MaxValue;
     IcpDisplay? display = null;
     string? lastDisplayMessage = null;
-    string? autoPause = null;
+    string? processPause = null;
+    string[] telemetryLines = [];
+    string? telemetryAircraft = null;
     var wasPaused = false;
     long nextSettingsCheck = 0;
     long nextDisplayTry = 0;
     long nextControllerTry = 0;
     long nextProcessCheck = 0;
+    long nextArgsRequest = 0;
+    long nextTelemetryText = 0;
     long lastSent = 0;
 
     try
@@ -56,9 +87,10 @@ internal sealed class Indicator(SettingsFile settingsFile)
       {
         var now = Stopwatch.GetTimestamp();
 
-        if (now >= nextSettingsCheck)
+        if (now >= nextSettingsCheck || _reload)
         {
           nextSettingsCheck = now + SecondTicks;
+          _reload = false;
           var stamp = settingsFile.LastWriteUtc();
           if (stamp != settingsStamp && TryLoad(out var result))
           {
@@ -70,9 +102,11 @@ internal sealed class Indicator(SettingsFile settingsFile)
               sources = new ControlSources(settings);
               controllers.Reset();
               settingsError = sources.Any ? [] : NoAxesScreen;
+              _mode = settings.Mode.Trim().ToLowerInvariant();
               nextControllerTry = 0;
               nextProcessCheck = 0;
-              Log.Write($"Settings loaded from {settingsFile.Path}");
+              nextTelemetryText = 0;
+              Log.Write($"Settings loaded from {settingsFile.Path} (mode {_mode})");
             }
             else
             {
@@ -86,7 +120,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
         if (now >= nextProcessCheck)
         {
           nextProcessCheck = now + RetryTicks;
-          autoPause = settings?.PauseWhileRunning.FirstOrDefault(IsRunning);
+          processPause = settings?.PauseWhileRunning.FirstOrDefault(IsRunning);
         }
 
         if (display is { Failed: true })
@@ -97,7 +131,6 @@ internal sealed class Indicator(SettingsFile settingsFile)
           nextDisplayTry = now + RetryTicks;
         }
 
-        var paused = _manualPause || autoPause is not null;
         if (display is null && now >= nextDisplayTry)
         {
           display = IcpDisplay.TryOpen(out var message);
@@ -107,7 +140,47 @@ internal sealed class Indicator(SettingsFile settingsFile)
           lastSent = 0;
         }
 
-        SetStatus(display is null ? "ICP not found" : _manualPause ? "Paused" : autoPause is not null ? $"Paused while {autoPause} runs" : layout is null ? "Settings error, see the ICP screen" : settingsError.Length > 0 ? "No axes set up yet" : "Showing controls");
+        var dcs = link?.Current;
+        var aircraft = dcs?.Aircraft;
+        var aircraftPause = aircraft is not null && settings is not null && settings.PauseInAircraft.Any(a => string.Equals(a.Trim(), aircraft, StringComparison.OrdinalIgnoreCase));
+        var telemetry = _mode == "telemetry" || (_mode == "auto" && aircraft is not null);
+        var paused = _manualPause || processPause is not null || aircraftPause;
+        var shortName = aircraft is null ? null : AircraftProfiles.ShortName(aircraft, dcs!.Seat);
+
+        var probing = _discover && telemetry && !paused && aircraft is not null && link is not null;
+        if (recorder is not null && (!probing || recorder.Session != $"{aircraft} seat {dcs!.Seat}"))
+        {
+          foreach (var line in recorder.Report()) Log.Write(line);
+          Log.Write($"Discovery finished for {recorder.Session}");
+          link?.StopProbe();
+          recorder = null;
+          if (aircraft is null) _discover = false;
+        }
+
+        if (probing && recorder is null)
+        {
+          recorder = new ProbeRecorder($"{aircraft} seat {dcs!.Seat}");
+          link!.StartProbe();
+          nextProbeRequest = now + RetryTicks;
+          Log.Write($"Discovering the cockpit of {recorder.Session}: move every control to both ends, one at a time");
+        }
+        else if (probing && !dcs!.Probing && now >= nextProbeRequest)
+        {
+          link!.StartProbe();
+          nextProbeRequest = now + RetryTicks;
+        }
+
+        SetStatus(
+          display is null ? "ICP not found"
+          : _manualPause ? "Paused"
+          : processPause is not null ? $"Paused while {processPause} runs"
+          : aircraftPause ? $"Paused in the {aircraft} (SimAppPro shows the DED)"
+          : layout is null ? "Settings error, see the ICP screen"
+          : telemetry && shortName is not null ? $"Telemetry: {shortName}{(probing ? " (discovering)" : "")}"
+          : _discover ? "Discovery waits for a flight in DCS"
+          : telemetry ? "Telemetry: waiting for DCS"
+          : settingsError.Length > 0 ? "No axes set up yet"
+          : "Controllers");
 
         if (paused)
         {
@@ -117,6 +190,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
             display.Submit(frame.Bits);
           }
 
+          check.Observe(null, null, _ => null);
           wasPaused = true;
           Array.Clear(sent);
           lastSent = 0;
@@ -126,7 +200,8 @@ internal sealed class Indicator(SettingsFile settingsFile)
 
         wasPaused = false;
         frame.Clear();
-        if (settings is not null && layout is not null && sources is not null && settingsError.Length == 0)
+        var inAircraft = telemetry && dcs is not null && aircraft is not null;
+        if (settings is not null && layout is not null && sources is not null && (settingsError.Length == 0 || inAircraft))
         {
           if (now >= nextControllerTry)
           {
@@ -135,10 +210,59 @@ internal sealed class Indicator(SettingsFile settingsFile)
           }
 
           controllers.Poll();
-          layout.Draw(frame, sources.Read(controllers));
+          var raw = sources.Read(controllers);
+
+          if (!telemetry)
+          {
+            check.Observe(null, null, _ => null);
+            layout.Draw(frame, raw, ControlsLayout.ControllerLines(raw));
+          }
+          else if (!inAircraft)
+          {
+            check.Observe(null, null, _ => null);
+            layout.Draw(frame, raw, WaitingLines);
+          }
+          else
+          {
+            var wantedArgs = AircraftProfiles.Args(aircraft, dcs!.Seat);
+            var wantedParams = AircraftProfiles.Params(aircraft, dcs.Seat);
+            if (link is not null && now >= nextArgsRequest && (!wantedArgs.All(dcs.Args.ContainsKey) || dcs.Params.Count == 0))
+            {
+              if (wantedArgs.Count > 0) link.RequestArgs(wantedArgs);
+              link.RequestParams(wantedParams);
+              nextArgsRequest = now + SecondTicks;
+            }
+
+            var session = $"{aircraft} seat {dcs.Seat}";
+            if (DcsControls.ShowsTwinEngines(dcs)) twinSessions.Add(session);
+            var twin = twinSessions.Contains(session);
+            if (!families.ContainsKey(session) && DcsControls.MovingFamily(dcs) is { } moving)
+            {
+              families[session] = moving;
+              Log.Write($"{session}: cockpit values from the {moving} params");
+            }
+
+            var family = families.GetValueOrDefault(session, AircraftProfiles.DefaultFamily);
+            var values = DcsControls.Read(dcs, raw, twin, family);
+            var usesCockpit = DcsControls.UsesCockpit(dcs, twin, family);
+            check.Observe(dcs, DcsControls.Profile(dcs, twin, family), role => sources.Raw(controllers, role));
+            recorder?.Add(link!.ProbeValues(), role => sources.Raw(controllers, role));
+
+            if (now >= nextTelemetryText || telemetryAircraft != aircraft)
+            {
+              var columns = ControlsLayout.TextColumns(values);
+              var units = UnitSystem.For(settings.Telemetry.Units, aircraft);
+              telemetryLines = [TelemetryText.Name(dcs, !usesCockpit, columns), .. settings.Telemetry.Lines.Select(k => TelemetryText.Line(k, dcs, units, columns))];
+              telemetryAircraft = aircraft;
+              nextTelemetryText = now + Stopwatch.Frequency / Math.Clamp(settings.Telemetry.TextRate, 1, 20);
+            }
+
+            layout.Draw(frame, values, telemetryLines);
+          }
         }
         else
         {
+          check.Observe(null, null, _ => null);
           TextScreen.Draw(frame, font, settingsError);
         }
 
@@ -154,6 +278,13 @@ internal sealed class Indicator(SettingsFile settingsFile)
     }
     finally
     {
+      check.Observe(null, null, _ => null);
+      if (recorder is not null)
+      {
+        foreach (var line in recorder.Report()) Log.Write(line);
+        link?.StopProbe();
+      }
+
       if (display is not null)
       {
         frame.Clear();

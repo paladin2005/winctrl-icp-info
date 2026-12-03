@@ -1,0 +1,82 @@
+using System.Globalization;
+
+namespace IcpInfo;
+
+internal sealed class DcsState
+{
+  public const string Header = "icpinfo 1";
+
+  public string? Aircraft { get; private init; }
+  public int Seat { get; private init; }
+  public bool Stopped { get; private init; }
+  public Dictionary<string, double> Values { get; } = new(StringComparer.Ordinal);
+  public Dictionary<int, double> Args { get; } = [];
+  public Dictionary<int, double> Probe { get; } = [];
+  public Dictionary<string, double> Params { get; } = new(StringComparer.Ordinal);
+  public bool Probing => Values.ContainsKey("probing");
+
+  public double? Value(string key) => Values.TryGetValue(key, out var value) ? value : null;
+
+  public static DcsState? Parse(string text)
+  {
+    var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    if (lines.Length == 0 || lines[0] != Header) return null;
+
+    string? aircraft = null;
+    var stopped = false;
+    var values = new Dictionary<string, double>(StringComparer.Ordinal);
+    var args = new Dictionary<int, double>();
+    var probe = new Dictionary<int, double>();
+    var parameters = new Dictionary<string, double>(StringComparer.Ordinal);
+    foreach (var line in lines.Skip(1))
+    {
+      var space = line.IndexOf(' ');
+      var key = space < 0 ? line : line[..space];
+      var rest = space < 0 ? "" : line[(space + 1)..].Trim();
+      switch (key)
+      {
+        case "aircraft":
+          aircraft = rest.Length > 0 ? rest : null;
+          break;
+        case "stop":
+          stopped = true;
+          break;
+        case "args":
+          ReadPairs(rest, args);
+          break;
+        case "probe":
+          ReadPairs(rest, probe);
+          break;
+        case "params":
+          foreach (var pair in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+          {
+            var colon = pair.LastIndexOf(':');
+            if (colon > 0 && TryNumber(pair[(colon + 1)..], out var parameter)) parameters[pair[..colon]] = parameter;
+          }
+
+          break;
+        default:
+          if (TryNumber(rest, out var value)) values[key] = value;
+          break;
+      }
+    }
+
+    var state = new DcsState { Aircraft = aircraft, Stopped = stopped, Seat = values.TryGetValue("seat", out var seat) ? (int)seat : 0 };
+    foreach (var (key, value) in values) state.Values[key] = value;
+    foreach (var (arg, value) in args) state.Args[arg] = value;
+    foreach (var (arg, value) in probe) state.Probe[arg] = value;
+    foreach (var (name, value) in parameters) state.Params[name] = value;
+    return state;
+  }
+
+  private static void ReadPairs(string text, Dictionary<int, double> target)
+  {
+    foreach (var pair in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+    {
+      var colon = pair.IndexOf(':');
+      if (colon > 0 && int.TryParse(pair[..colon], NumberStyles.Integer, CultureInfo.InvariantCulture, out var arg) && TryNumber(pair[(colon + 1)..], out var value)) target[arg] = value;
+    }
+  }
+
+  private static bool TryNumber(string text, out double value) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+}

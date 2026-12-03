@@ -19,6 +19,12 @@ internal static class Program
         return 0;
       }
 
+      if (args.Contains("--install-dcs"))
+      {
+        Console.Out.WriteLine(DcsExport.Install());
+        return 0;
+      }
+
       if (Array.IndexOf(args, "--snapshot") is var snapshot and >= 0 && snapshot + 1 < args.Length)
       {
         settingsFile.EnsureExists();
@@ -42,6 +48,7 @@ internal static class Program
 
       Log.Init(Path.Combine(folder, "IcpInfo.log"));
       settingsFile.EnsureExists();
+      DcsExport.UpdateScriptIfInstalled();
 
       if (args.Contains("--test"))
       {
@@ -53,7 +60,9 @@ internal static class Program
           stop.Cancel();
         };
         Log.Write($"Test run: {seconds} s, Ctrl+C stops it");
-        new Indicator(settingsFile).Run(stop.Token);
+        var indicator = new Indicator(settingsFile);
+        if (args.Contains("--discover")) indicator.ToggleDiscovery();
+        indicator.Run(stop.Token);
         Log.Write("Test run finished");
         return 0;
       }

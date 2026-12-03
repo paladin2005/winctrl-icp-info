@@ -11,7 +11,10 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile)
   private const uint CommandPause = 1;
   private const uint CommandSettings = 2;
   private const uint CommandControllers = 3;
+  private const uint CommandInstallDcs = 4;
+  private const uint CommandDiscover = 5;
   private const uint CommandExit = 9;
+  private const uint CommandModeBase = 20;
 
   private static TrayApp? _current;
 
@@ -110,9 +113,27 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile)
     {
       Append(menu, Native.MfString | Native.MfGrayed, 0, $"ICP Info: {_indicator.Status}");
       Append(menu, Native.MfSeparator, 0, null);
+      for (var i = 0; i < AppSettings.Modes.Length; i++)
+      {
+        var mode = AppSettings.Modes[i];
+        Append(menu, Native.MfString | (_indicator.Mode == mode ? Native.MfChecked : 0), CommandModeBase + (uint)i, ModeLabel(mode));
+      }
+
+      Append(menu, Native.MfSeparator, 0, null);
       Append(menu, Native.MfString | (_indicator.ManualPause ? Native.MfChecked : 0), CommandPause, "Pause");
       Append(menu, Native.MfString, CommandSettings, "Open settings");
       Append(menu, Native.MfString, CommandControllers, "Show controllers");
+      switch (DcsExport.Status())
+      {
+        case DcsExportStatus.Installed:
+          Append(menu, Native.MfString | (_indicator.Discovering ? Native.MfChecked : 0), CommandDiscover, "Discover cockpit controls (this flight)");
+          Append(menu, Native.MfString | Native.MfGrayed | Native.MfChecked, 0, "DCS export installed");
+          break;
+        case DcsExportStatus.NotInstalled:
+          Append(menu, Native.MfString, CommandInstallDcs, "Install DCS export");
+          break;
+      }
+
       Append(menu, Native.MfSeparator, 0, null);
       Append(menu, Native.MfString, CommandExit, "Exit");
 
@@ -145,11 +166,28 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile)
         File.WriteAllText(report, DeviceReport.Build(settingsFile));
         Open(report);
         break;
+      case CommandInstallDcs:
+        Log.Write(DcsExport.Install());
+        break;
+      case CommandDiscover:
+        _indicator.ToggleDiscovery();
+        break;
       case CommandExit:
         Native.DestroyWindow(_window);
         break;
+      case >= CommandModeBase when command < CommandModeBase + AppSettings.Modes.Length:
+        settingsFile.SetMode(AppSettings.Modes[command - CommandModeBase]);
+        _indicator.ReloadSettings();
+        break;
     }
   }
+
+  private static string ModeLabel(string mode) => mode switch
+  {
+    "auto" => "Auto (DCS data when flying)",
+    "controllers" => "Controllers",
+    _ => "Telemetry (DCS data)",
+  };
 
   private void Open(string path)
   {

@@ -31,6 +31,25 @@ internal sealed partial class SettingsFile(string path)
     return Parse(File.ReadAllText(path));
   }
 
+  public void SetMode(string mode)
+  {
+    var text = File.Exists(path) ? File.ReadAllText(path) : DefaultText();
+    File.WriteAllText(path, WithMode(text, mode));
+  }
+
+  public static string WithMode(string text, string mode)
+  {
+    var existing = ModeSetting().Match(text);
+    if (existing.Success) return text[..existing.Groups[1].Index] + mode + text[(existing.Groups[1].Index + existing.Groups[1].Length)..];
+    var brace = text.IndexOf('{');
+    if (brace < 0) return text;
+    var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+    return text[..(brace + 1)] + $"{newline}  \"mode\": \"{mode}\"," + text[(brace + 1)..];
+  }
+
+  [GeneratedRegex("""^\s*"mode"\s*:\s*"([^"]*)"\s*,?""", RegexOptions.Multiline)]
+  private static partial Regex ModeSetting();
+
   public static SettingsResult Parse(string text)
   {
     try

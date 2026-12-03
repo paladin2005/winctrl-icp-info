@@ -34,6 +34,7 @@
     <EmbeddedResource Include="Assets\ded_font.bmp" LogicalName="IcpInfo.ded_font.bmp" />
     <EmbeddedResource Include="Assets\app.ico" LogicalName="IcpInfo.app.ico" />
     <EmbeddedResource Include="Assets\IcpInfo.default.jsonc" LogicalName="IcpInfo.default.jsonc" />
+    <EmbeddedResource Include="Assets\IcpInfoExport.lua" LogicalName="IcpInfo.IcpInfoExport.lua" />
   </ItemGroup>
 
   <ItemGroup>

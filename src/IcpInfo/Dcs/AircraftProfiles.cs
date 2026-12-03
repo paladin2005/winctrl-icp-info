@@ -1,0 +1,212 @@
+using System.Text.RegularExpressions;
+
+namespace IcpInfo;
+
+internal abstract record CockpitAxis(double Low, double High)
+{
+  public abstract string Label { get; }
+
+  public abstract double? Raw(DcsState state);
+
+  public double? Read(DcsState state) => Raw(state) is { } value ? Normalize(value) : null;
+
+  public double Normalize(double value) => Math.Clamp((value - Low) / (High - Low), 0, 1);
+}
+
+internal sealed record ArgAxis(int Arg, double Low, double High) : CockpitAxis(Low, High)
+{
+  public override string Label => $"arg {Arg}";
+
+  public override double? Raw(DcsState state) => state.Args.TryGetValue(Arg, out var value) ? value : null;
+}
+
+internal sealed record ParamAxis(string Name, double Low, double High) : CockpitAxis(Low, High)
+{
+  public override string Label => $"param {Name}";
+
+  public override double? Raw(DcsState state) => state.Params.TryGetValue(Name, out var value) ? value : null;
+}
+
+internal sealed record ConstantAxis(double Value) : CockpitAxis(0, 1)
+{
+  public override string Label => $"constant {Value}";
+
+  public override double? Raw(DcsState state) => Value;
+}
+
+internal sealed record ArgSwitch(int Arg, bool OnWhenHigh = true)
+{
+  public bool IsOn(double value) => OnWhenHigh ? value > 0.5 : value < 0.5;
+}
+
+internal sealed record AircraftProfile(string? ShortName, CockpitAxis? Roll, CockpitAxis? Pitch, CockpitAxis? Rudder, CockpitAxis[] Throttles, CockpitAxis? Collective, CockpitAxis? BrakeLeft, CockpitAxis? BrakeRight)
+{
+  public CockpitAxis? AfterburnerDetent { get; init; }
+
+  public bool HasCockpitControls => Roll is not null || Pitch is not null;
+
+  public IEnumerable<(string Role, CockpitAxis Axis)> Axes()
+  {
+    if (Roll is not null) yield return ("roll", Roll);
+    if (Pitch is not null) yield return ("pitch", Pitch);
+    if (Rudder is not null) yield return ("rudder", Rudder);
+    for (var i = 0; i < Throttles.Length; i++) yield return (AppSettings.Throttles[i], Throttles[i]);
+    if (Collective is not null) yield return ("collective", Collective);
+    if (BrakeLeft is not null) yield return ("brakeLeft", BrakeLeft);
+    if (BrakeRight is not null) yield return ("brakeRight", BrakeRight);
+  }
+}
+
+internal sealed record TrimSources(CockpitAxis Roll, CockpitAxis Pitch, CockpitAxis Rudder);
+
+internal static class AircraftProfiles
+{
+  public const string RightEngineRpm = "BASE_SENSOR_RIGHT_ENGINE_RPM";
+
+  private static readonly ParamAxis StickRoll = new("BASE_SENSOR_STICK_ROLL_POS", -1, 1);
+  private static readonly ParamAxis StickPitch = new("BASE_SENSOR_STICK_PITCH_POS", -1, 1);
+  private static readonly ParamAxis RudderPedals = new("BASE_SENSOR_RUDDER_POS", -1, 1);
+  private static readonly ParamAxis LeftThrottle = new("BASE_SENSOR_LEFT_THROTTLE_POS", 0, 1);
+  private static readonly ParamAxis RightThrottle = new("BASE_SENSOR_RIGHT_THROTTLE_POS", 0, 1);
+  private static readonly ParamAxis HeliCollective = new("BASE_SENSOR_HELI_COLLECTIVE", 0, 1);
+  private static readonly ParamAxis NormedRoll = new("BASE_SENSOR_STICK_ROLL_NORMED", -1, 1);
+  private static readonly ParamAxis NormedPitch = new("BASE_SENSOR_STICK_PITCH_NORMED", -1, 1);
+  private static readonly ParamAxis NormedRudder = new("BASE_SENSOR_RUDDER_NORMED", -1, 1);
+  private static readonly ParamAxis ResultingRoll = new("stickResultingRollPos", -1, 1);
+  private static readonly ParamAxis ResultingPitch = new("stickResultingPitchPos", -1, 1);
+  private static readonly ParamAxis ResultingRudder = new("rudderPedalsResultingPos", -1, 1);
+  private static readonly ParamAxis ResultingThrottle = new("throttleResultingPos", 0, 1);
+  private static readonly ParamAxis ExternalRoll = new("ExternalFM:HumanInfo:StickR", -1, 1);
+  private static readonly ParamAxis ExternalPitch = new("ExternalFM:HumanInfo:StickP", -1, 1);
+  private static readonly ParamAxis LeftBrakePedal = new("leftWheelBrakePedalPos", 0, 1);
+  private static readonly ParamAxis RightBrakePedal = new("rightWheelBrakePedalPos", 0, 1);
+
+  public static readonly TrimSources Trim = new(new ParamAxis("BASE_SENSOR_FFB_STICK_NEUTRAL_X", -1, 1), new ParamAxis("BASE_SENSOR_FFB_STICK_NEUTRAL_Y", -1, 1), new ParamAxis("BASE_SENSOR_FFB_PEDALS_NEUTRAL", -1, 1));
+
+  private static readonly (Regex Name, int? Seat, AircraftProfile Profile)[] Profiles =
+  [
+    (Name("^FA-18C"), null, new AircraftProfile("FA-18C", Roll: new ArgAxis(74, -1, 1), Pitch: new ArgAxis(71, -1, 1), Rudder: new ArgAxis(500, -1, 1), Throttles: [new ArgAxis(104, 0, 1), new ArgAxis(105, 0, 1)], Collective: null, BrakeLeft: new ArgAxis(501, 0, 1), BrakeRight: new ArgAxis(502, 0, 1))),
+    (Name("^Mirage-F1"), null, new AircraftProfile("MIRAGE F1", Roll: StickRoll with { Low = 1, High = -1 }, Pitch: StickPitch with { Low = 1, High = -1 }, Rudder: RudderPedals, Throttles: [LeftThrottle with { Low = 0.1294 }], Collective: null, BrakeLeft: LeftBrakePedal, BrakeRight: RightBrakePedal) { AfterburnerDetent = new ParamAxis("throttle_AB_detentPos", 0, 1) }),
+    (Name("^AH-64D"), 0, new AircraftProfile("AH-64D", Roll: new ArgAxis(471, -1, 1), Pitch: new ArgAxis(470, -1, 1), Rudder: new ArgAxis(476, -1, 1), Throttles: [new ArgAxis(398, 0, 1), new ArgAxis(399, 0, 1)], Collective: new ArgAxis(474, 0, 1), BrakeLeft: new ArgAxis(480, 0, 1), BrakeRight: new ArgAxis(481, 0, 1))),
+    (Name("^AH-64D"), 1, new AircraftProfile("AH-64D CPG", Roll: new ArgAxis(473, -1, 1), Pitch: new ArgAxis(472, -1, 1), Rudder: new ArgAxis(478, -1, 1), Throttles: [new ArgAxis(628, 0, 1), new ArgAxis(629, 0, 1)], Collective: new ArgAxis(475, 0, 1), BrakeLeft: new ArgAxis(482, 0, 1), BrakeRight: new ArgAxis(483, 0, 1))),
+    (Name("^UH-1H"), null, new AircraftProfile("UH-1H", Roll: new ArgAxis(187, -1, 1), Pitch: new ArgAxis(186, -1, 1), Rudder: new ArgAxis(184, -1, 1), Throttles: [new ArgAxis(250, -1, 0.4)], Collective: new ArgAxis(200, 0, 1), BrakeLeft: null, BrakeRight: null)),
+    (Name("^P-51D"), null, new AircraftProfile("P-51D", Roll: new ArgAxis(51, -1, 1), Pitch: new ArgAxis(50, -1, 1), Rudder: new ArgAxis(54, -1, 1), Throttles: [new ArgAxis(43, 0, 1)], Collective: null, BrakeLeft: new ArgAxis(55, 0, 1), BrakeRight: new ArgAxis(56, 0, 1))),
+    (Name("^TF-51D"), null, new AircraftProfile("TF-51D", Roll: new ArgAxis(51, -1, 1), Pitch: new ArgAxis(50, -1, 1), Rudder: new ArgAxis(54, -1, 1), Throttles: [new ArgAxis(43, 0, 1)], Collective: null, BrakeLeft: new ArgAxis(55, 0, 1), BrakeRight: new ArgAxis(56, 0, 1))),
+    (Name("^P-47D"), null, new AircraftProfile("P-47D", Roll: new ArgAxis(51, 1, -1), Pitch: new ArgAxis(50, 1, -1), Rudder: new ArgAxis(54, -1, 1), Throttles: [new ArgAxis(43, 0, 1)], Collective: null, BrakeLeft: null, BrakeRight: null)),
+  ];
+
+  private static readonly (Regex Name, int? Seat, ArgSwitch Switch)[] ParkingBrakes =
+  [
+    (Name("^AH-64D"), null, new(634)),
+    (Name("^AV8BNA"), null, new(489, OnWhenHigh: false)),
+    (Name("^CH-47F"), null, new(741)),
+    (Name("^FA-18C"), null, new(240)),
+    (Name("^Mi-24P"), null, new(736)),
+    (Name("^Mi-8MT"), null, new(930)),
+    (Name("^Mirage-F1BE"), 1, new(100, OnWhenHigh: false)),
+    (Name("^Mirage-F1"), null, new(84, OnWhenHigh: false)),
+    (Name("^P-47D"), null, new(162)),
+    (Name("^(P|TF)-51D"), null, new(84)),
+  ];
+
+  private static readonly (Regex Name, double Position)[] AfterburnerMarks =
+  [
+    (Name("^FA-18"), 0.77),
+    (Name("^F-5E"), 0.8),
+    (Name("^F-16C"), 0.775),
+  ];
+
+  private static readonly Regex Helicopters = Name("^(UH-1H|Mi-8|Mi-24|Ka-50|AH-64|SA342|CH-47|OH-58|UH-60)");
+  private static readonly Regex[] MetricAircraft = [Name("^MiG-"), Name("^Su-"), Name("^Ka-"), Name("^Mi-"), Name("^Yak-"), Name("^L-39"), Name("^J-11"), Name("^Bf-109"), Name("^FW-190"), Name("^I-16"), Name("^An-"), Name("^Il-"), Name("^Tu-")];
+  private static readonly Regex[] MphAircraft = [Name("^P-51"), Name("^TF-51"), Name("^P-47"), Name("^Spitfire"), Name("^Mosquito")];
+
+  public static AircraftProfile? Find(string? aircraft, int seat) => First(Profiles, aircraft, seat);
+
+  public const string DefaultFamily = "base sensors";
+
+  public static AircraftProfile Generic(string? aircraft, bool twin, string family = DefaultFamily)
+  {
+    var source = DisplayFamilies(twin).FirstOrDefault(f => f.Family == family).Profile ?? DisplayFamilies(twin).First().Profile;
+    return source with
+    {
+      Collective = aircraft is not null && Helicopters.IsMatch(aircraft) ? HeliCollective : null,
+      BrakeLeft = LeftBrakePedal,
+      BrakeRight = RightBrakePedal,
+      AfterburnerDetent = new ParamAxis("throttle_AB_detentPos", 0, 1),
+    };
+  }
+
+  public static IEnumerable<(string Family, AircraftProfile Profile)> DisplayFamilies(bool twin) =>
+  [
+    (DefaultFamily, new AircraftProfile(null, NormedRoll, NormedPitch, NormedRudder, twin ? [LeftThrottle, RightThrottle] : [LeftThrottle], null, null, null)),
+    ("resulting", new AircraftProfile(null, ResultingRoll, ResultingPitch, ResultingRudder, [ResultingThrottle], null, null, null)),
+    ("external FM", new AircraftProfile(null, ExternalRoll, ExternalPitch, null, [], null, null, null)),
+  ];
+
+  public static IEnumerable<(string Family, AircraftProfile Profile)> GenericFamilies(bool twin) =>
+  [
+    .. DisplayFamilies(twin),
+    ("base sensors pos", new AircraftProfile(null, StickRoll, StickPitch, RudderPedals, [], null, null, null)),
+    ("brake pedals", new AircraftProfile(null, null, null, null, [], null, LeftBrakePedal, RightBrakePedal)),
+  ];
+
+  public static ArgSwitch? ParkingBrake(string? aircraft, int seat) => First(ParkingBrakes, aircraft, seat);
+
+  public static double? AfterburnerMark(string? aircraft)
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return null;
+    foreach (var (name, position) in AfterburnerMarks)
+    {
+      if (name.IsMatch(aircraft)) return position;
+    }
+
+    return null;
+  }
+
+  public static List<int> Args(string? aircraft, int seat)
+  {
+    var args = new List<int>();
+    if (Find(aircraft, seat) is { } profile) args.AddRange(profile.Axes().Select(a => a.Axis).OfType<ArgAxis>().Select(a => a.Arg));
+    if (ParkingBrake(aircraft, seat) is { } parking) args.Add(parking.Arg);
+    return [.. args.Distinct()];
+  }
+
+  public static List<string> Params(string? aircraft, int seat)
+  {
+    var names = new List<string>();
+    if (Find(aircraft, seat) is { } profile)
+    {
+      names.AddRange(profile.Axes().Select(a => a.Axis).OfType<ParamAxis>().Select(a => a.Name));
+      if (profile.AfterburnerDetent is ParamAxis detent) names.Add(detent.Name);
+    }
+
+    names.AddRange(GenericFamilies(twin: true).SelectMany(f => f.Profile.Axes()).Select(a => a.Axis).OfType<ParamAxis>().Select(a => a.Name));
+    names.Add("throttle_AB_detentPos");
+    names.AddRange([HeliCollective.Name, RightEngineRpm]);
+    names.AddRange(new[] { Trim.Roll, Trim.Pitch, Trim.Rudder }.OfType<ParamAxis>().Select(a => a.Name));
+    return [.. names.Distinct()];
+  }
+
+  public static string ShortName(string aircraft, int seat) => Find(aircraft, seat)?.ShortName ?? aircraft.Split('_')[0];
+
+  public static UnitSystem NativeUnits(string? aircraft)
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return UnitSystem.Imperial;
+    if (MetricAircraft.Any(r => r.IsMatch(aircraft))) return UnitSystem.Metric;
+    if (MphAircraft.Any(r => r.IsMatch(aircraft))) return UnitSystem.ImperialMph;
+    return UnitSystem.Imperial;
+  }
+
+  private static T? First<T>((Regex Name, int? Seat, T Value)[] table, string? aircraft, int seat) where T : class
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return null;
+    foreach (var (name, entrySeat, value) in table)
+    {
+      if (name.IsMatch(aircraft) && (entrySeat is null || entrySeat == seat)) return value;
+    }
+
+    return null;
+  }
+
+  private static Regex Name(string pattern) => new(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+}

@@ -1,0 +1,61 @@
+namespace IcpInfo;
+
+internal static class DcsControls
+{
+  private const double Moving = 0.05;
+  private const double Plausible = 1.5;
+
+  public static AircraftProfile? Profile(DcsState state, bool twin, string family = AircraftProfiles.DefaultFamily)
+  {
+    if (AircraftProfiles.Find(state.Aircraft, state.Seat) is { HasCockpitControls: true } profile) return profile;
+    var generic = AircraftProfiles.Generic(state.Aircraft, twin, family);
+    return generic.Roll!.Raw(state) is not null ? generic with { ShortName = AircraftProfiles.Find(state.Aircraft, state.Seat)?.ShortName } : null;
+  }
+
+  public static bool UsesCockpit(DcsState state, bool twin = false, string family = AircraftProfiles.DefaultFamily) => Profile(state, twin, family) is { } profile && profile.Roll?.Raw(state) is not null;
+
+  public static string? MovingFamily(DcsState state)
+  {
+    foreach (var (family, profile) in AircraftProfiles.DisplayFamilies(twin: false))
+    {
+      if (new[] { profile.Roll, profile.Pitch }.Any(a => a?.Raw(state) is { } v && Math.Abs(v) > Moving && Math.Abs(v) <= Plausible)) return family;
+    }
+
+    return null;
+  }
+
+  public static bool ShowsTwinEngines(DcsState state) =>
+    state.Value("rpm2") > 1
+    || state.Params.GetValueOrDefault(AircraftProfiles.RightEngineRpm) > 0.01
+    || state.Params.GetValueOrDefault("BASE_SENSOR_RIGHT_THROTTLE_POS") > 0.01;
+
+  public static ControlValues Read(DcsState state, ControlValues raw, bool twin = false, string family = AircraftProfiles.DefaultFamily)
+  {
+    var profile = Profile(state, twin, family);
+    var values = profile is null ? raw : FromProfile(state, profile, raw);
+    var parking = AircraftProfiles.ParkingBrake(state.Aircraft, state.Seat);
+    var afterburner = (profile?.AfterburnerDetent ?? new ParamAxis("throttle_AB_detentPos", 0, 1)).Read(state) is { } published and > 0 ? published : AircraftProfiles.AfterburnerMark(state.Aircraft);
+    return values with
+    {
+      ParkingBrake = parking is not null && state.Args.TryGetValue(parking.Arg, out var value) ? parking.IsOn(value) : null,
+      TrimRoll = AircraftProfiles.Trim.Roll.Read(state),
+      TrimPitch = AircraftProfiles.Trim.Pitch.Read(state),
+      TrimRudder = AircraftProfiles.Trim.Rudder.Read(state),
+      Detents = afterburner is { } detent ? [detent] : [],
+    };
+  }
+
+  private static ControlValues FromProfile(DcsState state, AircraftProfile profile, ControlValues raw)
+  {
+    var throttles = profile.Throttles.Length > 0 ? [.. profile.Throttles.Select((t, i) => t.Read(state) ?? raw.Throttles.ElementAtOrDefault(i))] : raw.Throttles;
+    return new ControlValues(
+      profile.Roll?.Read(state) ?? raw.Roll,
+      profile.Pitch?.Read(state) ?? raw.Pitch,
+      profile.Rudder?.Read(state) ?? raw.Rudder,
+      throttles,
+      profile.BrakeLeft?.Read(state) ?? raw.BrakeLeft,
+      profile.BrakeRight?.Read(state) ?? raw.BrakeRight,
+      profile.Collective?.Read(state) ?? (profile.Collective is null ? null : raw.Collective),
+      profile.Collective is not null);
+  }
+}

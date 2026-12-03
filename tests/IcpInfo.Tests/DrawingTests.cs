@@ -34,7 +34,8 @@ public class DrawingTests
     settings.ThrottleDetents = [80];
     var frame = new FrameBuffer();
 
-    new ControlsLayout(settings, Font).Draw(frame, new ControlValues(value, value, value, [value, value], value, value, value));
+    var values = new ControlValues(value, value, value, [value, value], value, value, value, true);
+    new ControlsLayout(settings, Font).Draw(frame, values, ControlsLayout.ControllerLines(values));
 
     Assert.Contains(frame.Bits.ToArray(), b => b != 0);
   }
@@ -44,7 +45,8 @@ public class DrawingTests
   {
     var frame = new FrameBuffer();
 
-    new ControlsLayout(new AppSettings(), Font).Draw(frame, new ControlValues(null, null, null, [null], null, null, null));
+    var values = new ControlValues(null, null, null, [null], null, null, null, false);
+    new ControlsLayout(new AppSettings(), Font).Draw(frame, values, ControlsLayout.ControllerLines(values));
 
     Assert.False(frame.Get(16, 30));
   }
@@ -54,10 +56,8 @@ public class DrawingTests
   {
     var framed = new FrameBuffer();
     var plain = new FrameBuffer();
-    var empty = new ControlValues(null, null, null, [null], null, null, null);
-
-    new ControlsLayout(Settings("""{ "collective": "JOY_RZ" }"""), Font).Draw(framed, empty);
-    new ControlsLayout(new AppSettings(), Font).Draw(plain, empty);
+    new ControlsLayout(new AppSettings(), Font).Draw(framed, new ControlValues(null, null, null, [null], null, null, null, true), []);
+    new ControlsLayout(new AppSettings(), Font).Draw(plain, new ControlValues(null, null, null, [null], null, null, null, false), []);
 
     Assert.True(framed.Get(15, 30));
     Assert.False(plain.Get(15, 30));
@@ -70,9 +70,63 @@ public class DrawingTests
   [InlineData(4, 15)]
   public void ThrottleBoxGrowsLittleWithEngines(int engines, int width)
   {
-    var axes = string.Join(", ", AppSettings.Throttles.Take(engines).Select((t, i) => $"\"{t}\": \"{Controller.KnownAxes.ElementAt(i)}\""));
+    Assert.Equal(width, ControlsLayout.ThrottleWidth(engines));
+  }
 
-    Assert.Equal(width, new ControlsLayout(Settings($"{{ {axes} }}"), Font).ThrottleWidth);
+  [Fact]
+  public void TextMovesRightWithMoreEnginesAndACollective()
+  {
+    Assert.Equal(12, ControlsLayout.TextColumns(new ControlValues(null, null, null, [null], null, null, null, false)));
+    Assert.Equal(11, ControlsLayout.TextColumns(new ControlValues(null, null, null, [null, null, null, null], null, null, null, true)));
+  }
+
+  [Fact]
+  public void ParkingBrakeShowsATinyBInTheStickBox()
+  {
+    var set = new FrameBuffer();
+    var released = new FrameBuffer();
+    var values = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    new ControlsLayout(new AppSettings(), Font).Draw(set, values with { ParkingBrake = true }, []);
+    new ControlsLayout(new AppSettings(), Font).Draw(released, values with { ParkingBrake = false }, []);
+
+    Assert.True(set.Get(20, 50));
+    Assert.False(set.Get(22, 50));
+    Assert.True(set.Get(22, 51));
+    Assert.False(released.Get(20, 50));
+  }
+
+  [Fact]
+  public void TrimShowsAsASmallXOnlyWhenOffCenter()
+  {
+    var trimmed = new FrameBuffer();
+    var centered = new FrameBuffer();
+    var values = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    new ControlsLayout(new AppSettings(), Font).Draw(trimmed, values with { TrimRoll = 0.5, TrimPitch = 0.0, TrimRudder = 1.0 }, []);
+    new ControlsLayout(new AppSettings(), Font).Draw(centered, values with { TrimRoll = 0.5, TrimPitch = 0.5, TrimRudder = 0.5 }, []);
+
+    Assert.True(trimmed.Get(44, 3));
+    Assert.True(trimmed.Get(48, 7));
+    Assert.True(trimmed.Get(44, 7));
+    Assert.True(trimmed.Get(72, 61));
+    Assert.False(centered.Get(44, 26));
+    Assert.False(centered.Get(46, 61));
+  }
+
+  [Fact]
+  public void ToeBrakesShareOneBox()
+  {
+    var frame = new FrameBuffer();
+
+    new ControlsLayout(new AppSettings(), Font).Draw(frame, new ControlValues(null, null, null, [null], 1.0, 1.0, null, false), []);
+
+    Assert.True(frame.Get(80, 0));
+    Assert.True(frame.Get(92, 30));
+    Assert.False(frame.Get(86, 30));
+    Assert.True(frame.Get(85, 30));
+    Assert.True(frame.Get(87, 30));
+    Assert.True(frame.Get(86, 1));
   }
 
   [Fact]
@@ -81,7 +135,7 @@ public class DrawingTests
     var settings = Settings("""{ "throttle": "JOY_X", "throttle2": "JOY_Y" }""");
     var frame = new FrameBuffer();
 
-    new ControlsLayout(settings, Font).Draw(frame, new ControlValues(null, null, null, [0.5, 0.5], null, null, null));
+    new ControlsLayout(settings, Font).Draw(frame, new ControlValues(null, null, null, [0.5, 0.5], null, null, null, false), []);
 
     Assert.True(frame.Get(7, 10));
     Assert.False(frame.Get(7, 60));

@@ -1,0 +1,260 @@
+namespace IcpInfo.Tests;
+
+public class TelemetryTests
+{
+  private const string Hornet = "icpinfo 1\naircraft FA-18C_hornet\nseat 0.0000\nias 180.0000\ntas 200.0000\nalt 3048.0000\nhdg 4.7124\ng 4.5000\naoa 0.1484\nvs -5.0800\nfuel 4536.0000\nrpm1 98.0000\nrpm2 97.0000\ngear 1.0000\nflaps 0.5000\nclock 50700.0000\nargs 71:0.2500 74:-1.0000 104:0.7500";
+
+  [Fact]
+  public void StateIsParsed()
+  {
+    var state = DcsState.Parse(Hornet)!;
+
+    Assert.Equal("FA-18C_hornet", state.Aircraft);
+    Assert.Equal(0, state.Seat);
+    Assert.Equal(180, state.Value("ias"));
+    Assert.Equal(0.25, state.Args[71]);
+    Assert.Equal(-1, state.Args[74]);
+    Assert.False(state.Stopped);
+  }
+
+  [Theory]
+  [InlineData("hello")]
+  [InlineData("")]
+  public void ForeignPacketsAreIgnored(string text)
+  {
+    Assert.Null(DcsState.Parse(text));
+  }
+
+  [Fact]
+  public void IdleAndStopMeanNoAircraft()
+  {
+    Assert.Null(DcsState.Parse("icpinfo 1\nidle")!.Aircraft);
+    Assert.True(DcsState.Parse("icpinfo 1\nstop")!.Stopped);
+  }
+
+  [Theory]
+  [InlineData("ias", "IAS     350")]
+  [InlineData("tas", "TAS     389")]
+  [InlineData("alt", "ALT   10000")]
+  [InlineData("hdg", "HDG    270^")]
+  [InlineData("g", "G      +4.5")]
+  [InlineData("aoa", "AOA     8.5")]
+  [InlineData("vs", "VS    -1000")]
+  [InlineData("fuel", "FUEL  10000")]
+  [InlineData("rpm", "RPM   98/97")]
+  [InlineData("gear", "GEAR   DOWN")]
+  [InlineData("flaps", "FLAP    50%")]
+  [InlineData("time", "TIME  14:05")]
+  [InlineData("mach", "M        --")]
+  public void LinesUseImperialUnits(string key, string expected)
+  {
+    Assert.Equal(expected, TelemetryText.Line(key, DcsState.Parse(Hornet)!, UnitSystem.Imperial, 11));
+  }
+
+  [Fact]
+  public void MetricUnits()
+  {
+    var state = DcsState.Parse(Hornet)!;
+
+    Assert.Equal("IAS     648", TelemetryText.Line("ias", state, UnitSystem.Metric, 11));
+    Assert.Equal("ALT    3048", TelemetryText.Line("alt", state, UnitSystem.Metric, 11));
+    Assert.Equal("VS     -5.1", TelemetryText.Line("vs", state, UnitSystem.Metric, 11));
+    Assert.Equal("FUEL   4536", TelemetryText.Line("fuel", state, UnitSystem.Metric, 11));
+  }
+
+  [Fact]
+  public void NameIsShortAndMarkedWhenTheCockpitIsUnknown()
+  {
+    var state = DcsState.Parse(Hornet)!;
+    var unknown = DcsState.Parse("icpinfo 1\naircraft F-14B")!;
+
+    Assert.Equal("FA-18C", TelemetryText.Name(state, false, 11));
+    Assert.Equal("F-14B *", TelemetryText.Name(unknown, true, 11));
+  }
+
+  [Theory]
+  [InlineData("MiG-21Bis", "KilometersPerHour", "Meters")]
+  [InlineData("Ka-50_3", "KilometersPerHour", "Meters")]
+  [InlineData("Bf-109K-4", "KilometersPerHour", "Meters")]
+  [InlineData("P-51D-30-NA", "MilesPerHour", "Feet")]
+  [InlineData("FA-18C_hornet", "Knots", "Feet")]
+  [InlineData("Mirage-F1EE", "Knots", "Feet")]
+  public void AutoUnitsFollowTheAircraft(string aircraft, string speed, string altitude)
+  {
+    var units = UnitSystem.For(new UnitSettings(), aircraft);
+
+    Assert.Equal(speed, units.Speed.ToString());
+    Assert.Equal(altitude, units.Altitude.ToString());
+  }
+
+  [Fact]
+  public void ChosenUnitsWin()
+  {
+    var units = UnitSystem.For(new UnitSettings { Speed = "kmh", Fuel = "kg" }, "FA-18C_hornet");
+
+    Assert.Equal(SpeedUnit.KilometersPerHour, units.Speed);
+    Assert.Equal(AltitudeUnit.Feet, units.Altitude);
+    Assert.Equal(FuelUnit.Kilograms, units.Fuel);
+  }
+
+  [Fact]
+  public void HornetControlsComeFromItsCockpit()
+  {
+    var state = DcsState.Parse(Hornet)!;
+    var raw = new ControlValues(0.5, 0.5, 0.3, [0.1], 0.9, 0.8, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(0.625, values.Pitch);
+    Assert.Equal(0, values.Roll);
+    Assert.Equal(0.3, values.Rudder);
+    Assert.Equal(2, values.Throttles.Length);
+    Assert.Equal(0.75, values.Throttles[0]);
+    Assert.False(values.ShowCollective);
+    Assert.Null(values.ParkingBrake);
+    Assert.Contains(71, AircraftProfiles.Args("FA-18C_hornet", 0));
+    Assert.Contains(240, AircraftProfiles.Args("FA-18C_hornet", 0));
+  }
+
+  [Fact]
+  public void ParkingBrakeComesFromItsHandle()
+  {
+    var set = DcsState.Parse("icpinfo 1\naircraft FA-18C_hornet\nargs 240:1.0000")!;
+    var released = DcsState.Parse("icpinfo 1\naircraft FA-18C_hornet\nargs 240:0.0000")!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    Assert.True(DcsControls.Read(set, raw).ParkingBrake);
+    Assert.False(DcsControls.Read(released, raw).ParkingBrake);
+  }
+
+  [Fact]
+  public void UnknownCockpitKeepsTheControllersButShowsTheParkingBrake()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft Mirage-F1EE\nargs 84:0.0000")!;
+    var raw = new ControlValues(0.2, 0.3, 0.4, [0.5], 0.6, 0.7, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.False(DcsControls.UsesCockpit(state));
+    Assert.Equal(0.2, values.Roll);
+    Assert.True(values.ParkingBrake);
+    Assert.Equal("MIRAGE F1 *", TelemetryText.Name(state, true, 11));
+  }
+
+  [Fact]
+  public void MirageUsesDcsBaseSensorsAndItsBrakePedals()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft Mirage-F1EE\nparams BASE_SENSOR_STICK_ROLL_POS:0.5000 BASE_SENSOR_STICK_PITCH_POS:-1.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.1294 leftWheelBrakePedalPos:1.0000 BASE_SENSOR_FFB_STICK_NEUTRAL_Y:0.1613")!;
+    var raw = new ControlValues(0.2, 0.3, 0.4, [0.5], 0.6, 0.7, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.True(DcsControls.UsesCockpit(state));
+    Assert.Equal(0.25, values.Roll);
+    Assert.Equal(1, values.Pitch);
+    Assert.Equal(0, values.Throttles.Single());
+    Assert.Equal(1, values.BrakeLeft);
+    Assert.Equal(0.7, values.BrakeRight);
+    Assert.Equal(0.58065, values.TrimPitch!.Value, 4);
+    Assert.Equal(0.5, values.TrimRoll ?? 0.5);
+    Assert.Equal("MIRAGE F1", TelemetryText.Name(state, false, 11));
+  }
+
+  [Fact]
+  public void TelemetryShowsTheAircraftsAfterburnerDetentInsteadOfThePhysicalOnes()
+  {
+    var mirage = DcsState.Parse("icpinfo 1NLaircraft Mirage-F1EENLparams throttle_AB_detentPos:0.5889".Replace("NL", "\n"))!;
+    var hornet = DcsState.Parse("icpinfo 1NLaircraft FA-18C_hornet".Replace("NL", "\n"))!;
+    var unknown = DcsState.Parse("icpinfo 1NLaircraft A-10A".Replace("NL", "\n"))!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    Assert.Equal(0.5889, DcsControls.Read(mirage, raw).Detents!.Single());
+    Assert.Equal(0.77, DcsControls.Read(hornet, raw).Detents!.Single());
+    Assert.Empty(DcsControls.Read(unknown, raw).Detents!);
+    Assert.Equal(0.8, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single());
+    Assert.Null(raw.Detents);
+    Assert.Contains("throttle_AB_detentPos", AircraftProfiles.Params("Mirage-F1CE", 0));
+  }
+
+  [Fact]
+  public void AnyAircraftWithBaseSensorsGetsTheGenericProfile()
+  {
+    var jet = DcsState.Parse("icpinfo 1\naircraft F-14B\nrpm2 64.0000\nparams BASE_SENSOR_STICK_ROLL_NORMED:-1.0000 BASE_SENSOR_STICK_PITCH_NORMED:0.0000 BASE_SENSOR_RUDDER_NORMED:0.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.2000 BASE_SENSOR_RIGHT_THROTTLE_POS:0.3000")!;
+    var helicopter = DcsState.Parse("icpinfo 1\naircraft Mi-8MT\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.0000 BASE_SENSOR_HELI_COLLECTIVE:0.4000")!;
+    var raw = new ControlValues(0.9, 0.9, 0.9, [0.9], null, null, null, false);
+
+    var jetValues = DcsControls.Read(jet, raw, DcsControls.ShowsTwinEngines(jet));
+    var helicopterValues = DcsControls.Read(helicopter, raw);
+
+    Assert.True(DcsControls.UsesCockpit(jet));
+    Assert.Equal(0, jetValues.Roll);
+    Assert.Equal(new double?[] { 0.2, 0.3 }, jetValues.Throttles);
+    Assert.False(jetValues.ShowCollective);
+    Assert.True(helicopterValues.ShowCollective);
+    Assert.Equal(0.4, helicopterValues.Collective);
+    Assert.Single(helicopterValues.Throttles);
+  }
+
+  [Fact]
+  public void ModulesWithoutBaseSensorsUseTheFamilyThatMoves()
+  {
+    var f5 = DcsState.Parse("icpinfo 1NLaircraft F-5E-3NLparams BASE_SENSOR_STICK_ROLL_POS:0.0000 BASE_SENSOR_STICK_PITCH_POS:0.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.0000 stickResultingRollPos:0.5000 stickResultingPitchPos:0.0000 throttleResultingPos:0.4000 leftWheelBrakePedalPos:0.3000 ExternalFM:HumanInfo:StickP:-1.0000".Replace("NL", "\n"))!;
+    var raw = new ControlValues(0.9, 0.9, 0.9, [0.9], 0.9, 0.9, null, false);
+
+    var family = DcsControls.MovingFamily(f5);
+    var values = DcsControls.Read(f5, raw, false, family!);
+
+    Assert.Equal("resulting", family);
+    Assert.Equal(0.75, values.Roll);
+    Assert.Equal(0.5, values.Pitch);
+    Assert.Equal(0.4, values.Throttles.Single());
+    Assert.Equal(0.3, values.BrakeLeft);
+    Assert.Equal(-1, f5.Params["ExternalFM:HumanInfo:StickP"]);
+    Assert.Contains("ExternalFM:HumanInfo:StickR", AircraftProfiles.Params("F-5E-3", 0));
+  }
+
+  [Fact]
+  public void ParamsAreParsedAndRequested()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft F-14B\nparams BASE_SENSOR_STICK_ROLL_POS:-0.2500 stickOwnSeatRollPos:0.1000")!;
+
+    Assert.Equal(-0.25, state.Params["BASE_SENSOR_STICK_ROLL_POS"]);
+    Assert.Contains("BASE_SENSOR_FFB_STICK_NEUTRAL_X", AircraftProfiles.Params("F-14B", 0));
+    Assert.Contains("leftWheelBrakePedalPos", AircraftProfiles.Params("Mirage-F1EE", 0));
+  }
+
+  [Fact]
+  public void ProbePacketsAreParsed()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft Mirage-F1EE\nprobing 1\nprobe 11:0.5000 12:-0.3000")!;
+
+    Assert.True(state.Probing);
+    Assert.Equal(-0.3, state.Probe[12]);
+    Assert.Empty(state.Args);
+  }
+
+  [Fact]
+  public void DiscoveryFindsTheArgumentThatFollowsTheController()
+  {
+    var recorder = new ProbeRecorder("Mirage-F1EE seat 0");
+    var random = new Random(7);
+    for (var i = 0; i <= 100; i++)
+    {
+      var roll = i / 100.0;
+      recorder.Add(new Dictionary<int, double> { [12] = 1 - 2 * roll, [300] = random.NextDouble(), [301] = 0.25 }, role => role == "roll" ? roll : null);
+    }
+
+    var line = recorder.Report().Single(l => l.Contains(" roll:"));
+
+    Assert.StartsWith("Discover Mirage-F1EE seat 0 roll: arg 12 r -1.00 seen -1.00 to 1.00", line);
+    Assert.DoesNotContain("arg 301", line);
+  }
+
+  [Fact]
+  public void ApacheSeatsHaveTheirOwnArguments()
+  {
+    Assert.Equal(474, ((ArgAxis)AircraftProfiles.Find("AH-64D_BLK_II", 0)!.Collective!).Arg);
+    Assert.Equal(475, ((ArgAxis)AircraftProfiles.Find("AH-64D_BLK_II", 1)!.Collective!).Arg);
+    Assert.Null(AircraftProfiles.Find("F-14B", 0));
+  }
+}

@@ -151,6 +151,26 @@ internal static unsafe partial class Native
   [LibraryImport("shell32.dll", EntryPoint = "ShellExecuteW")]
   public static partial nint ShellExecute(nint window, char* operation, char* file, char* parameters, char* directory, int show);
 
+  [LibraryImport("shell32.dll")]
+  public static partial int SHGetKnownFolderPath(Guid* folderId, uint flags, nint token, char** path);
+
+  [LibraryImport("ole32.dll")]
+  public static partial void CoTaskMemFree(void* memory);
+
+  public static string? SavedGamesFolder()
+  {
+    var savedGames = new Guid("4C5C32FF-BB9D-43b0-B5B4-2D72E54EAAA4");
+    char* path = null;
+    try
+    {
+      return SHGetKnownFolderPath(&savedGames, 0, 0, &path) == 0 ? new string(path) : null;
+    }
+    finally
+    {
+      if (path != null) CoTaskMemFree(path);
+    }
+  }
+
   [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW")]
   public static partial nint GetModuleHandle(nint name);
 

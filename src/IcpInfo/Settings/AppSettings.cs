@@ -6,11 +6,15 @@ internal sealed class AppSettings
 {
   public static readonly string[] Indicators = ["roll", "pitch", "rudder", "throttle", "throttle2", "throttle3", "throttle4", "brakeLeft", "brakeRight", "collective"];
   public static readonly string[] Throttles = ["throttle", "throttle2", "throttle3", "throttle4"];
+  public static readonly string[] Modes = ["auto", "controllers", "telemetry"];
 
   public int RefreshRate { get; set; } = 20;
+  public string Mode { get; set; } = "auto";
   public List<string> PauseWhileRunning { get; set; } = [];
+  public List<string> PauseInAircraft { get; set; } = ["F-16C_50"];
   public List<ControllerSettings> Controllers { get; set; } = [];
   public List<double> ThrottleDetents { get; set; } = [];
+  public TelemetrySettings Telemetry { get; set; } = new();
 
   public Dictionary<string, AxisSource> Sources()
   {
@@ -38,7 +42,11 @@ internal sealed class AppSettings
   public string? Validate()
   {
     if (RefreshRate is < 1 or > 30) return "refreshRate must be between 1 and 30";
+    if (!Modes.Contains(Mode?.Trim().ToLowerInvariant())) return $"mode must be {string.Join(", ", Modes)}";
     if (PauseWhileRunning.Any(string.IsNullOrWhiteSpace)) return "pauseWhileRunning has an empty name";
+    if (PauseInAircraft.Any(string.IsNullOrWhiteSpace)) return "pauseInAircraft has an empty name";
+    if (Telemetry is null) return "telemetry is empty";
+    if (Telemetry.Validate() is { } telemetry) return telemetry;
 
     var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     for (var i = 0; i < Controllers.Count; i++)
@@ -63,6 +71,41 @@ internal sealed class AppSettings
   }
 
   private static string? Canonical(string indicator) => Indicators.FirstOrDefault(i => string.Equals(i, indicator.Trim(), StringComparison.OrdinalIgnoreCase));
+}
+
+internal sealed class TelemetrySettings
+{
+  public const int MaxLines = 4;
+
+  public List<string> Lines { get; set; } = ["ias", "alt", "hdg", "g"];
+  public int TextRate { get; set; } = 4;
+  public UnitSettings Units { get; set; } = new();
+
+  public string? Validate()
+  {
+    if (Lines.Count > MaxLines) return $"telemetry.lines can have {MaxLines} values at most";
+    if (Lines.FirstOrDefault(l => !TelemetryText.Keys.Contains(l?.Trim().ToLowerInvariant())) is { } unknown) return $"telemetry.lines: unknown value \"{unknown}\"";
+    if (TextRate is < 1 or > 20) return "telemetry.textRate must be between 1 and 20";
+    if (Units is null) return "telemetry.units is empty";
+    return Units.Validate();
+  }
+}
+
+internal sealed class UnitSettings
+{
+  public string Speed { get; set; } = "auto";
+  public string Altitude { get; set; } = "auto";
+  public string VerticalSpeed { get; set; } = "auto";
+  public string Fuel { get; set; } = "auto";
+
+  public string? Validate()
+  {
+    if (UnitSystem.ParseSpeed(Speed) is null) return "telemetry.units.speed must be auto, kt, kmh or mph";
+    if (UnitSystem.ParseAltitude(Altitude) is null) return "telemetry.units.altitude must be auto, ft or m";
+    if (UnitSystem.ParseVerticalSpeed(VerticalSpeed) is null) return "telemetry.units.verticalSpeed must be auto, fpm or mps";
+    if (UnitSystem.ParseFuel(Fuel) is null) return "telemetry.units.fuel must be auto, lb or kg";
+    return null;
+  }
 }
 
 internal sealed class ControllerSettings
@@ -93,4 +136,11 @@ internal sealed record AxisSource(int Controller, string Axis, bool Invert)
   }
 }
 
-internal readonly record struct ControlValues(double? Roll, double? Pitch, double? Rudder, double?[] Throttles, double? BrakeLeft, double? BrakeRight, double? Collective);
+internal readonly record struct ControlValues(double? Roll, double? Pitch, double? Rudder, double?[] Throttles, double? BrakeLeft, double? BrakeRight, double? Collective, bool ShowCollective)
+{
+  public bool? ParkingBrake { get; init; }
+  public double? TrimRoll { get; init; }
+  public double? TrimPitch { get; init; }
+  public double? TrimRudder { get; init; }
+  public double[]? Detents { get; init; }
+}

@@ -11,28 +11,38 @@ internal sealed class ControlsLayout(AppSettings settings, DedFont font)
   private const int BoxSize = 57;
   private const int RudderY = 59;
   private const int RudderHeight = 6;
-  private const int BrakeWidth = 7;
   private const int TextGap = 6;
   private const int LineHeight = DedFont.GlyphHeight;
   private const int InnerHeight = FrameBuffer.Height - 4;
+  private const double TrimDeadband = 0.005;
 
-  private readonly int _lanes = Math.Clamp(settings.ThrottleLanes().Count, 1, 4);
-  private readonly bool _collective = settings.HasCollective();
-
-  public int ThrottleWidth => _lanes switch
+  public static int ThrottleWidth(int lanes) => Math.Clamp(lanes, 1, 4) switch
   {
     1 => 12,
     2 => 13,
     _ => 15,
   };
 
-  public void Draw(FrameBuffer frame, ControlValues values)
-  {
-    Throttle(frame, values.Throttles);
-    foreach (var detent in settings.ThrottleDetents) Detent(frame, ThrottleX, ThrottleWidth, detent / 100);
+  public static int TextColumns(ControlValues values) => (FrameBuffer.Width - TextX(values)) / DedFont.GlyphWidth;
 
-    var right = ThrottleX + ThrottleWidth;
-    if (_collective)
+  public static string[] ControllerLines(ControlValues values) =>
+  [
+    $"PIT {Signed(values.Pitch)}",
+    $"ROL {Signed(values.Roll)}",
+    $"RUD {Signed(values.Rudder)}",
+    $"THR{ThrottleText(values.Throttles)}",
+    $"BRK{Percent(values.BrakeLeft),3} {Percent(values.BrakeRight),3}",
+  ];
+
+  public void Draw(FrameBuffer frame, ControlValues values, IReadOnlyList<string> lines)
+  {
+    var lanes = Math.Clamp(values.Throttles.Length, 1, 4);
+    var throttleWidth = ThrottleWidth(lanes);
+    LaneBox(frame, ThrottleX, values.Throttles, lanes);
+    foreach (var detent in values.Detents ?? [.. settings.ThrottleDetents.Select(d => d / 100)]) Detent(frame, ThrottleX, throttleWidth, detent);
+
+    var right = ThrottleX + throttleWidth;
+    if (values.ShowCollective)
     {
       var collectiveX = right + BarGap;
       VerticalBar(frame, collectiveX, CollectiveWidth, values.Collective);
@@ -41,18 +51,22 @@ internal sealed class ControlsLayout(AppSettings settings, DedFont font)
 
     var boxX = right + BoxGap;
     Stick(frame, boxX, values.Roll, values.Pitch);
+    StickTrim(frame, boxX, values.TrimRoll, values.TrimPitch);
+    if (values.ParkingBrake == true) ParkingBrakeMark(frame, boxX + 2, BoxSize - 7);
     Rudder(frame, boxX, values.Rudder);
+    RudderTrim(frame, boxX, values.TrimRudder);
 
-    var brakeX = boxX + BoxSize + BoxGap;
-    VerticalBar(frame, brakeX, BrakeWidth, values.BrakeLeft);
-    VerticalBar(frame, brakeX + BrakeWidth + BarGap, BrakeWidth, values.BrakeRight);
+    LaneBox(frame, boxX + BoxSize + BoxGap, [values.BrakeLeft, values.BrakeRight], 2);
 
-    var textX = brakeX + 2 * BrakeWidth + BarGap + TextGap;
-    frame.Text(font, textX, 0, $"PIT {Signed(values.Pitch)}");
-    frame.Text(font, textX, LineHeight, $"ROL {Signed(values.Roll)}");
-    frame.Text(font, textX, 2 * LineHeight, $"RUD {Signed(values.Rudder)}");
-    frame.Text(font, textX, 3 * LineHeight, $"THR{ThrottleText(values.Throttles)}");
-    frame.Text(font, textX, 4 * LineHeight, $"BRK{Percent(values.BrakeLeft),3} {Percent(values.BrakeRight),3}");
+    var textX = TextX(values);
+    for (var i = 0; i < Math.Min(lines.Count, 5); i++) frame.Text(font, textX, i * LineHeight, lines[i]);
+  }
+
+  private static int TextX(ControlValues values)
+  {
+    var right = ThrottleX + ThrottleWidth(values.Throttles.Length);
+    if (values.ShowCollective) right += BarGap + CollectiveWidth;
+    return right + BoxGap + BoxSize + BoxGap + ThrottleWidth(2) + TextGap;
   }
 
   public static string ThrottleText(double?[] throttles)
@@ -64,28 +78,61 @@ internal sealed class ControlsLayout(AppSettings settings, DedFont font)
     return $"{known.Min(),3}-{known.Max()}";
   }
 
-  private void Throttle(FrameBuffer frame, double?[] throttles)
+  private static void LaneBox(FrameBuffer frame, int left, double?[] values, int lanes)
   {
-    var width = ThrottleWidth;
-    frame.Rectangle(ThrottleX, 0, width, FrameBuffer.Height);
-    var lane = (width - 4 - (_lanes - 1)) / _lanes;
-    var tops = new int[_lanes];
-    for (var i = 0; i < _lanes; i++)
+    var width = ThrottleWidth(lanes);
+    frame.Rectangle(left, 0, width, FrameBuffer.Height);
+    var lane = (width - 4 - (lanes - 1)) / lanes;
+    var tops = new int[lanes];
+    for (var i = 0; i < lanes; i++)
     {
-      var x = ThrottleX + 2 + i * (lane + 1);
+      var x = left + 2 + i * (lane + 1);
       tops[i] = FrameBuffer.Height;
-      if (i >= throttles.Length || throttles[i] is not { } value) continue;
+      if (i >= values.Length || values[i] is not { } value) continue;
       var filled = (int)Math.Round(InnerHeight * value);
       tops[i] = 2 + InnerHeight - filled;
       frame.Fill(x, tops[i], lane, filled);
     }
 
-    for (var i = 0; i < _lanes - 1; i++)
+    for (var i = 0; i < lanes - 1; i++)
     {
-      var x = ThrottleX + 2 + i * (lane + 1) + lane;
+      var x = left + 2 + i * (lane + 1) + lane;
       for (var y = 1; y < FrameBuffer.Height - 1; y++)
       {
         if (y < tops[i] && y < tops[i + 1]) frame.Set(x, y);
+      }
+    }
+  }
+
+  private static void StickTrim(FrameBuffer frame, int x, double? roll, double? pitch)
+  {
+    if (roll is not { } r || pitch is not { } p || (Math.Abs(r - 0.5) < TrimDeadband && Math.Abs(p - 0.5) < TrimDeadband)) return;
+    var center = BoxSize / 2;
+    var travel = center - 5;
+    var trimX = x + center + (int)Math.Round((r * 2 - 1) * travel);
+    var trimY = center + (int)Math.Round((p * 2 - 1) * travel);
+    for (var d = -2; d <= 2; d++)
+    {
+      frame.Set(trimX + d, trimY + d);
+      frame.Set(trimX + d, trimY - d);
+    }
+  }
+
+  private static void RudderTrim(FrameBuffer frame, int x, double? rudder)
+  {
+    if (rudder is not { } value || Math.Abs(value - 0.5) < TrimDeadband) return;
+    var trimX = x + BoxSize / 2 + (int)Math.Round((value * 2 - 1) * (BoxSize / 2 - 2));
+    for (var y = RudderY + 1; y < RudderY + RudderHeight - 1; y++) frame.Invert(trimX, y);
+  }
+
+  private static void ParkingBrakeMark(FrameBuffer frame, int x, int y)
+  {
+    ReadOnlySpan<byte> rows = [0b011, 0b101, 0b011, 0b101, 0b011];
+    for (var row = 0; row < rows.Length; row++)
+    {
+      for (var column = 0; column < 3; column++)
+      {
+        if ((rows[row] & (1 << column)) != 0) frame.Set(x + column, y + row);
       }
     }
   }

@@ -4,12 +4,29 @@ Shows a DCS Ctrl+Enter-like controls indicator on the DED screen of the WINCTRL 
 
 No window: run `IcpInfo.exe` and it lives in the notification area. Portable: it installs nothing, adds no service or startup entry and never updates itself. It needs the .NET 10 runtime.
 
+## Modes
+
+- **Auto** (default): DCS data while you fly an aircraft in DCS, your controllers the rest of the time.
+- **Controllers**: always the positions of your controllers, as Windows reports them.
+- **Telemetry**: always DCS data. The stick, rudder, throttle(s), collective and brakes come from the aircraft's cockpit (what DCS really applies, curves included) and the text side shows the aircraft's name and up to four values (speed, altitude, heading, G… you choose). Without a mission it shows "WAITING FOR DCS".
+
+In the aircraft of `pauseInAircraft` (the F-16C_50 by default, where SimAppPro drives the DED) ICP Info pauses by itself in every mode.
+
+DCS data needs the **DCS export**: tray menu > Install DCS export. It writes `Saved Games\DCS\Scripts\IcpInfo\IcpInfoExport.lua` and adds one line to `Saved Games\DCS\Scripts\Export.lua` (a backup `Export.lua.bak-icpinfo-<date>` is kept first). It works next to SimAppPro, TelemFFB, SimShaker and other export scripts and only talks to ICP Info on this PC (UDP 127.0.0.1, ports 42090 and 42091).
+
+Cockpits known so far: F/A-18C, AH-64D (pilot and CPG seats), UH-1H, P-51D, TF-51D, P-47D and Mirage F1. Any other aircraft that publishes DCS's generic cockpit params gets the stick, rudder, throttle(s), toe brakes and, in helicopters, the collective from them (ICP Info keeps the first family of params that moves in each flight). Only when neither is available does the name get a `*` and the drawing show your controllers; the text side still shows DCS values. A small "x" in the stick box (and a tick on the rudder bar) marks where the stick and pedals are trimmed, when the aircraft publishes it. A small "B" in the lower-left corner of the stick box means the parking brake is set (AH-64D, AV-8B, CH-47F, F/A-18C, Mi-24P, Mi-8, Mirage F1, P-47D, P-51D/TF-51D).
+
+**Discover cockpit controls (this flight)** (tray menu, once the DCS export is installed): during the next flight, move every control to both ends, one at a time. When the flight ends, `IcpInfo.log` lists which cockpit arguments followed each of your controllers; that is how a new aircraft is added.
+
 ## Use
 
 - Right-click (or left-click) the tray icon:
+  - **Auto / Controllers / Telemetry**: the mode (saved in the settings).
   - **Pause**: gives the screen back (blank) until you untick it. Use it before flying the DCS F-16C_50, where SimAppPro draws the DED.
   - **Open settings**: opens `IcpInfo.jsonc`.
   - **Show controllers**: writes `controllers.txt` and opens it: every connected controller with its settings line ready to copy (name, guid, USB id and the axes it already shows), its axes with their current values, and a check of your settings.
+  - **Discover cockpit controls (this flight)**: see Modes.
+  - **Install DCS export**: see Modes. Once installed the item shows as "DCS export installed".
   - **Exit**: clears the screen and closes.
 - The tooltip and the first menu line show the state: showing controls, paused, paused while a listed program runs, ICP not found or settings error.
 - While a program from `pauseWhileRunning` runs (Falcon BMS by default), ICP Info pauses by itself.
@@ -21,11 +38,18 @@ No window: run `IcpInfo.exe` and it lives in the notification area. Portable: it
 
 | Key | Meaning |
 |---|---|
+| `mode` | `auto`, `controllers` or `telemetry` (see Modes). |
+| `pauseInAircraft` | DCS aircraft names (`F-16C_50`) in which the screen is left to SimAppPro. |
 | `refreshRate` | Most screen updates per second (1-30, default 20). The screen only changes when a control moves. |
 | `pauseWhileRunning` | Program names (`Falcon BMS.exe`) during which the screen is left to SimAppPro. |
 | `controllers` | A list with one entry per controller: `{ "name": "…", "guid": "…", "usb": "FFFF:2055", "axes": { "roll": "JOY_X", "pitch": "JOY_Y" } }`. Copy the line from Show controllers and fill in `axes`. `name` is only for you. `guid` is the DirectInput id (the one in DCS file names); when Windows gives the controller a new one (another USB port or hub, a reinstall), the only connected controller with the same `usb` id is used instead, and Show controllers tells you the new guid. |
 | `axes` (inside a controller) | `"indicator": "axis"`. Indicators: `roll`, `pitch`, `rudder`, `throttle`, `brakeLeft`, `brakeRight`, `collective`, and `throttle2` to `throttle4` for more engines. Axes use DCS names (`JOY_X` … `JOY_RZ`, `JOY_SLIDER1`, `JOY_SLIDER2`); a minus in front inverts one (`"-JOY_X"`). Each indicator on one axis only. An indicator no axis shows stays empty; without `collective` there is no collective bar. |
 | `throttleDetents` | Notches on the throttle bar, in percent of its travel. |
+| `telemetry.lines` | Up to 4 of: `ias`, `tas`, `gs`, `mach`, `alt` (above sea level), `agl`, `ralt` (radar altimeter), `vs`, `hdg` (magnetic), `g`, `aoa`, `fuel`, `rpm`, `gear`, `flaps`, `time`. Default `ias`, `alt`, `hdg`, `g`. |
+| `telemetry.textRate` | Text updates per second (1-20, default 4): slower is easier to read on the ICP. |
+| `telemetry.units` | `speed` (`kt`, `kmh`, `mph`), `altitude` (`ft`, `m`), `verticalSpeed` (`fpm`, `mps`), `fuel` (`lb`, `kg`); `auto` uses the aircraft's own (km/h and meters in Soviet/Russian aircraft and the German WWII fighters, mph in the P-51, P-47, Spitfire and Mosquito, knots and feet elsewhere). |
+
+**Throttle notches:** your `throttleDetents` show in the controllers drawing (they are where your hardware detents are). In telemetry the notch is the aircraft's afterburner position instead, as DCS's Ctrl+Enter shows it (Mirage F1, F/A-18C, F-5E and any module that publishes it).
 
 **Several engines:** `throttle`, `throttle2`, `throttle3` and `throttle4` share the throttle bar, split by thin lines, left to right (the bar is 1 to 3 pixels wider). The THR text shows one value while the levers are together, both values when two are apart (`72/68`), and the range with three or four (`68-72`).
 
@@ -37,7 +61,8 @@ The indicator shows the controller's own position, as Windows reports it: DCS cu
 
 ```
 IcpInfo.exe --list                 the Show controllers report, to the console
-IcpInfo.exe --test 60              draws for 60 seconds without the tray icon (Ctrl+C stops it)
+IcpInfo.exe --install-dcs          the same as the menu's Install DCS export
+IcpInfo.exe --test 60              draws for 60 seconds without the tray icon (Ctrl+C stops it); add --discover to discover during it
 IcpInfo.exe --snapshot frame.pbm   one frame from the current positions, as a PBM image
 ```
 
