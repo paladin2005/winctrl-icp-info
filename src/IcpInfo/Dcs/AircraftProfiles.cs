@@ -44,6 +44,8 @@ internal sealed record ConstantAxis(double Value) : CockpitAxis(0, 1)
   public override double? Raw(DcsState state) => Value;
 }
 
+internal sealed record DedSource(int Indicator, string Module);
+
 internal sealed record ArgSwitch(int Arg, bool OnWhenHigh = true)
 {
   public bool IsOn(double value) => OnWhenHigh ? value > 0.5 : value < 0.5;
@@ -128,6 +130,11 @@ internal static class AircraftProfiles
     (Name("^(P|TF)-51D"), null, new(84)),
   ];
 
+  private static readonly (Regex Name, DedSource Source)[] DedSources =
+  [
+    (Name("^F-16C"), new(6, "F-16C")),
+  ];
+
   private static readonly (Regex Name, double Position)[] AfterburnerMarks =
   [
     (Name("^FA-18"), 0.77),
@@ -183,6 +190,17 @@ internal static class AircraftProfiles
     foreach (var (name, scale) in StabilizerTrims)
     {
       if (name.IsMatch(aircraft)) return scale;
+    }
+
+    return null;
+  }
+
+  public static DedSource? Ded(string? aircraft)
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return null;
+    foreach (var (name, source) in DedSources)
+    {
+      if (name.IsMatch(aircraft)) return source;
     }
 
     return null;

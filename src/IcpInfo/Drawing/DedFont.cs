@@ -21,7 +21,7 @@ internal sealed class DedFont
   public ReadOnlySpan<byte> Glyph(char character)
   {
     var index = Characters.IndexOf(char.ToUpperInvariant(character));
-    if (index < 0 || character < ' ') index = _space;
+    if (index < 0) index = _space;
     return _rows.AsSpan(index * GlyphHeight, GlyphHeight);
   }
 

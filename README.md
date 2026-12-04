@@ -1,6 +1,6 @@
 # ICP Info
 
-Shows a DCS Ctrl+Enter-like controls indicator on the DED screen of the WINCTRL ViperAce ICP (WinWing F-16 ICP): stick, rudder, throttle (up to four engines), toe brakes and, if you have one, the collective. SimAppPro only uses that screen in the DCS F-16C_50 and in Falcon BMS; ICP Info uses it the rest of the time.
+Shows a DCS Ctrl+Enter-like controls indicator on the DED screen of the WINCTRL ViperAce ICP (WinWing F-16 ICP): stick, rudder, throttle (up to four engines), toe brakes and, if you have one, the collective. In the DCS F-16C_50 it shows the F-16's own DED, as SimAppPro does, so SimAppPro does not need to run. SimAppPro also uses that screen in Falcon BMS.
 
 No window: run `IcpInfo.exe` and it lives in the notification area. Portable: it installs nothing, adds no service or startup entry and never updates itself. It needs the .NET 10 runtime.
 
@@ -10,7 +10,7 @@ No window: run `IcpInfo.exe` and it lives in the notification area. Portable: it
 - **Controllers**: always the positions of your controllers, as Windows reports them.
 - **Telemetry**: always DCS data. The stick, rudder, throttle(s), collective and brakes come from the aircraft's cockpit (what DCS really applies, curves included) and the text side shows the aircraft's name and up to four values (speed, altitude, heading, G… you choose). Without a mission it shows "WAITING FOR DCS".
 
-In the aircraft of `pauseInAircraft` (the F-16C_50 by default, where SimAppPro drives the DED) ICP Info pauses by itself in every mode.
+In the DCS F-16C_50 the screen shows the cockpit's DED (in the auto and telemetry modes). While SimAppPro runs, ICP Info leaves the F-16's DED to it and pauses. In the aircraft of `pauseInAircraft` (none by default) ICP Info pauses in every mode.
 
 DCS data needs the **DCS export**: tray menu > Install DCS export. It writes `Saved Games\DCS\Scripts\IcpInfo\IcpInfoExport.lua` and adds one line to `Saved Games\DCS\Scripts\Export.lua` (a backup `Export.lua.bak-icpinfo-<date>` is kept first). It works next to SimAppPro, TelemFFB, SimShaker and other export scripts and only talks to ICP Info on this PC (UDP 127.0.0.1, ports 42090 and 42091).
 
@@ -22,7 +22,7 @@ Cockpits known so far: F/A-18C, AH-64D (pilot and CPG seats), UH-1H, P-51D, TF-5
 
 - Right-click (or left-click) the tray icon:
   - **Auto / Controllers / Telemetry**: the mode (saved in the settings).
-  - **Pause**: gives the screen back (blank) until you untick it. Use it before flying the DCS F-16C_50, where SimAppPro draws the DED.
+  - **Pause**: gives the screen back (blank) until you untick it.
   - **Open settings**: opens `IcpInfo.jsonc`.
   - **Show controllers**: writes `controllers.txt` and opens it: every connected controller with its settings line ready to copy (name, guid, USB id and the axes it already shows), its axes with their current values, and a check of your settings.
   - **Discover cockpit controls (this flight)**: see Modes.
@@ -39,8 +39,9 @@ Cockpits known so far: F/A-18C, AH-64D (pilot and CPG seats), UH-1H, P-51D, TF-5
 | Key | Meaning |
 |---|---|
 | `mode` | `auto`, `controllers` or `telemetry` (see Modes). |
-| `pauseInAircraft` | DCS aircraft names (`F-16C_50`) in which the screen is left to SimAppPro. |
+| `pauseInAircraft` | DCS aircraft names in which the screen stays blank. The F-16C_50 needs no entry. |
 | `refreshRate` | Most screen updates per second (1-30, default 20). The screen only changes when a control moves. |
+| `icpUsb` | The ICP's USB id, default `4098:BF06` (WinWing ViperAce ICP). If ICP Info does not find yours, Show controllers lists it with its id: write it here and save, no restart needed. |
 | `pauseWhileRunning` | Program names (`Falcon BMS.exe`) during which the screen is left to SimAppPro. |
 | `controllers` | A list with one entry per controller: `{ "name": "…", "guid": "…", "usb": "FFFF:2055", "axes": { "roll": "JOY_X", "pitch": "JOY_Y" } }`. Copy the line from Show controllers and fill in `axes`. `name` is only for you. `guid` is the DirectInput id (the one in DCS file names); when Windows gives the controller a new one (another USB port or hub, a reinstall), the only connected controller with the same `usb` id is used instead, and Show controllers tells you the new guid. |
 | `axes` (inside a controller) | `"indicator": "axis"`. Indicators: `roll`, `pitch`, `rudder`, `throttle`, `brakeLeft`, `brakeRight`, `collective`, and `throttle2` to `throttle4` for more engines. Axes use DCS names (`JOY_X` … `JOY_RZ`, `JOY_SLIDER1`, `JOY_SLIDER2`); a minus in front inverts one (`"-JOY_X"`). Each indicator on one axis only. An indicator no axis shows stays empty; without `collective` there is no collective bar. |
@@ -60,6 +61,7 @@ The indicator shows the controller's own position, as Windows reports it: DCS cu
 ## Command line (for testing)
 
 ```
+IcpInfo.exe --dev                  the tray app with developer tools in its menu (Discover cockpit controls)
 IcpInfo.exe --list                 the Show controllers report, to the console
 IcpInfo.exe --install-dcs          the same as the menu's Install DCS export
 IcpInfo.exe --test 60              draws for 60 seconds without the tray icon (Ctrl+C stops it); add --discover to discover during it

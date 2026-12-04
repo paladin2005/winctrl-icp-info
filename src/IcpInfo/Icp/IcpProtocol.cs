@@ -4,8 +4,7 @@ namespace IcpInfo;
 
 internal static class IcpProtocol
 {
-  public const ushort VendorId = 0x4098;
-  public const ushort ProductId = 0xBF06;
+  public const string DefaultUsb = "4098:BF06";
   public const int Width = 200;
   public const int Height = 65;
   public const int RowBytes = Width / 8;
@@ -32,14 +31,14 @@ internal static class IcpProtocol
     report[3] = 1;
   }
 
-  public static int BuildFrameReports(ReadOnlySpan<byte> frame, ref byte sequence, Span<byte> reports)
+  public static int BuildFrameReports(ReadOnlySpan<byte> frame, ushort productId, ref byte sequence, Span<byte> reports)
   {
     Span<byte> commands = stackalloc byte[CommandBytes];
     commands.Clear();
-    WriteCommandHeader(commands, WriteDisplayMemory, MemoryPrefixLength + FrameBytes);
+    WriteCommandHeader(commands, productId, WriteDisplayMemory, MemoryPrefixLength + FrameBytes);
     frame[..FrameBytes].CopyTo(commands[(CommandHeaderLength + MemoryPrefixLength)..]);
     var refresh = CommandHeaderLength + MemoryPrefixLength + FrameBytes;
-    WriteCommandHeader(commands[refresh..], RefreshDisplay, 1);
+    WriteCommandHeader(commands[refresh..], productId, RefreshDisplay, 1);
 
     for (var i = 0; i < FrameReports; i++)
     {
@@ -56,9 +55,9 @@ internal static class IcpProtocol
     return FrameReports;
   }
 
-  private static void WriteCommandHeader(Span<byte> target, uint command, int dataLength)
+  private static void WriteCommandHeader(Span<byte> target, ushort productId, uint command, int dataLength)
   {
-    BinaryPrimitives.WriteUInt32LittleEndian(target, ProductId);
+    BinaryPrimitives.WriteUInt32LittleEndian(target, productId);
     BinaryPrimitives.WriteUInt32LittleEndian(target[4..], command);
     BinaryPrimitives.WriteUInt32LittleEndian(target[8..], TimeStamp);
     BinaryPrimitives.WriteUInt32LittleEndian(target[13..], (uint)dataLength);

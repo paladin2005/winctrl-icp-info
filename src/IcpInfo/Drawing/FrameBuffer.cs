@@ -60,6 +60,11 @@ internal sealed class FrameBuffer
     for (var i = 0; i < length; i++) Invert(x + i, y);
   }
 
+  public void InvertBlock(int x, int y, int width, int height)
+  {
+    for (var row = 0; row < height; row++) InvertLine(x, y + row, width);
+  }
+
   public void Text(DedFont font, int x, int y, string text)
   {
     for (var i = 0; i < text.Length; i++)

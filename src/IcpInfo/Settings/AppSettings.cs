@@ -10,8 +10,9 @@ internal sealed class AppSettings
 
   public int RefreshRate { get; set; } = 20;
   public string Mode { get; set; } = "auto";
+  public string IcpUsb { get; set; } = IcpProtocol.DefaultUsb;
   public List<string> PauseWhileRunning { get; set; } = [];
-  public List<string> PauseInAircraft { get; set; } = ["F-16C_50"];
+  public List<string> PauseInAircraft { get; set; } = [];
   public List<ControllerSettings> Controllers { get; set; } = [];
   public List<double> ThrottleDetents { get; set; } = [];
   public TelemetrySettings Telemetry { get; set; } = new();
@@ -39,10 +40,14 @@ internal sealed class AppSettings
 
   public bool HasCollective() => Sources().ContainsKey("collective");
 
+  [JsonIgnore]
+  public UsbId Icp => (IcpUsb is null ? null : UsbId.Parse(IcpUsb)) ?? UsbId.Parse(IcpProtocol.DefaultUsb)!.Value;
+
   public string? Validate()
   {
     if (RefreshRate is < 1 or > 30) return "refreshRate must be between 1 and 30";
     if (!Modes.Contains(Mode?.Trim().ToLowerInvariant())) return $"mode must be {string.Join(", ", Modes)}";
+    if (IcpUsb is null || UsbId.Parse(IcpUsb) is null) return $"icpUsb must look like {IcpProtocol.DefaultUsb}";
     if (PauseWhileRunning.Any(string.IsNullOrWhiteSpace)) return "pauseWhileRunning has an empty name";
     if (PauseInAircraft.Any(string.IsNullOrWhiteSpace)) return "pauseInAircraft has an empty name";
     if (Telemetry is null) return "telemetry is empty";

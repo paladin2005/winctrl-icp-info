@@ -10,6 +10,8 @@ internal sealed class Indicator(SettingsFile settingsFile)
   private static readonly TimeSpan PausedWait = TimeSpan.FromMilliseconds(250);
   private static readonly string[] NoAxesScreen = ["NO AXES SET UP YET", "TRAY ICON MENU:", "SHOW CONTROLLERS, THEN", "OPEN SETTINGS"];
   private static readonly string[] WaitingLines = ["WAITING", "FOR DCS"];
+  private static readonly string[] WaitingDedLines = ["WAITING FOR THE DED"];
+  private const string SimAppPro = "SimAppPro.exe";
 
   private readonly AutoResetEvent _wake = new(false);
   private volatile bool _manualPause;
@@ -72,6 +74,9 @@ internal sealed class Indicator(SettingsFile settingsFile)
     IcpDisplay? display = null;
     string? lastDisplayMessage = null;
     string? processPause = null;
+    var simAppProRunning = false;
+    DedSource? dedRequested = null;
+    long nextDedRequest = 0;
     string[] telemetryLines = [];
     string? telemetryAircraft = null;
     var wasPaused = false;
@@ -108,6 +113,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
               _mode = settings.Mode.Trim().ToLowerInvariant();
               nextControllerTry = 0;
               nextProcessCheck = 0;
+              nextDisplayTry = 0;
               nextTelemetryText = 0;
               Log.Write($"Settings loaded from {settingsFile.Path} (mode {_mode})");
             }
@@ -124,6 +130,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
         {
           nextProcessCheck = now + RetryTicks;
           processPause = settings?.PauseWhileRunning.FirstOrDefault(IsRunning);
+          simAppProRunning = IsRunning(SimAppPro);
         }
 
         if (display is { Failed: true })
@@ -134,9 +141,20 @@ internal sealed class Indicator(SettingsFile settingsFile)
           nextDisplayTry = now + RetryTicks;
         }
 
+        if (display is not null && settings is not null && display.Usb != settings.Icp)
+        {
+          Log.Write($"ICP USB id changed to {settings.Icp}");
+          frame.Clear();
+          display.Submit(frame.Bits);
+          display.WaitIdle(TimeSpan.FromSeconds(1));
+          display.Dispose();
+          display = null;
+          nextDisplayTry = 0;
+        }
+
         if (display is null && now >= nextDisplayTry)
         {
-          display = IcpDisplay.TryOpen(out var message);
+          display = IcpDisplay.TryOpen(settings?.Icp ?? new AppSettings().Icp, out var message);
           if (message != lastDisplayMessage) Log.Write(message);
           lastDisplayMessage = message;
           nextDisplayTry = now + RetryTicks;
@@ -147,7 +165,10 @@ internal sealed class Indicator(SettingsFile settingsFile)
         var aircraft = dcs?.Aircraft;
         var aircraftPause = aircraft is not null && settings is not null && settings.PauseInAircraft.Any(a => string.Equals(a.Trim(), aircraft, StringComparison.OrdinalIgnoreCase));
         var telemetry = _mode == "telemetry" || (_mode == "auto" && aircraft is not null);
-        var paused = _manualPause || processPause is not null || aircraftPause;
+        var dedSource = AircraftProfiles.Ded(aircraft);
+        var dedPause = dedSource is not null && simAppProRunning;
+        var showsDed = dedSource is not null && !simAppProRunning && _mode != "controllers";
+        var paused = _manualPause || processPause is not null || aircraftPause || dedPause;
         var shortName = aircraft is null ? null : AircraftProfiles.ShortName(aircraft, dcs!.Seat);
 
         var probing = _discover && telemetry && !paused && aircraft is not null && link is not null;
@@ -177,13 +198,27 @@ internal sealed class Indicator(SettingsFile settingsFile)
           display is null ? "ICP not found"
           : _manualPause ? "Paused"
           : processPause is not null ? $"Paused while {processPause} runs"
-          : aircraftPause ? $"Paused in the {aircraft} (SimAppPro shows the DED)"
+          : aircraftPause ? $"Paused in the {aircraft}"
+          : dedPause ? $"Paused in the {aircraft} while SimAppPro runs (it shows the DED)"
+          : showsDed ? $"DED: {shortName}"
           : layout is null ? "Settings error, see the ICP screen"
           : telemetry && shortName is not null ? $"Telemetry: {shortName}{(probing ? " (discovering)" : "")}"
           : _discover ? "Discovery waits for a flight in DCS"
           : telemetry ? "Telemetry: waiting for DCS"
           : settingsError.Length > 0 ? "No axes set up yet"
           : "Controllers");
+
+        if (link is not null && showsDed && !paused && (dedRequested != dedSource || dcs!.Ded is null) && now >= nextDedRequest)
+        {
+          link.RequestDed(dedSource!);
+          dedRequested = dedSource;
+          nextDedRequest = now + SecondTicks;
+        }
+        else if (link is not null && dedRequested is not null && (!showsDed || paused))
+        {
+          link.StopDed();
+          dedRequested = null;
+        }
 
         if (paused)
         {
@@ -204,7 +239,13 @@ internal sealed class Indicator(SettingsFile settingsFile)
         wasPaused = false;
         frame.Clear();
         var inAircraft = telemetry && dcs is not null && aircraft is not null;
-        if (settings is not null && layout is not null && sources is not null && (settingsError.Length == 0 || inAircraft))
+        if (showsDed)
+        {
+          check.Observe(null, null, _ => null);
+          if (dcs?.Ded is { } ded) DedScreen.Draw(frame, font, ded);
+          else TextScreen.Draw(frame, font, WaitingDedLines);
+        }
+        else if (settings is not null && layout is not null && sources is not null && (settingsError.Length == 0 || inAircraft))
         {
           if (now >= nextControllerTry)
           {

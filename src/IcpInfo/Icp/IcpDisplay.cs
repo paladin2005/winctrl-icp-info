@@ -19,24 +19,26 @@ internal sealed unsafe class IcpDisplay : IDisposable
   private long _totalTicks;
   private long _maxTicks;
 
-  private IcpDisplay(SafeFileHandle handle, string path)
+  private IcpDisplay(SafeFileHandle handle, string path, UsbId usb)
   {
     _handle = handle;
     Path = path;
+    Usb = usb;
     _writer = new Thread(WriterLoop) { IsBackground = true, Name = "ICP writer" };
     _writer.Start();
   }
 
   public string Path { get; }
+  public UsbId Usb { get; }
   public bool Failed { get; private set; }
   public string? Error { get; private set; }
 
-  public static IcpDisplay? TryOpen(out string message)
+  public static IcpDisplay? TryOpen(UsbId usb, out string message)
   {
-    var collections = HidCollections.Find(IcpProtocol.VendorId, IcpProtocol.ProductId);
+    var collections = HidCollections.Find(usb.VendorId, usb.ProductId);
     if (collections.Count == 0)
     {
-      message = "ICP not found (USB 4098:BF06)";
+      message = $"ICP not found (USB {usb})";
       return null;
     }
 
@@ -65,7 +67,7 @@ internal sealed unsafe class IcpDisplay : IDisposable
     }
 
     message = $"ICP open: {target.Path}";
-    return new IcpDisplay(handle, target.Path);
+    return new IcpDisplay(handle, target.Path, usb);
   }
 
   public void Submit(ReadOnlySpan<byte> frame)
@@ -118,7 +120,7 @@ internal sealed unsafe class IcpDisplay : IDisposable
         _hasPending = false;
       }
 
-      var count = IcpProtocol.BuildFrameReports(frame, ref _sequence, reports);
+      var count = IcpProtocol.BuildFrameReports(frame, Usb.ProductId, ref _sequence, reports);
       var start = Stopwatch.GetTimestamp();
       for (var i = 0; i < count; i++)
       {

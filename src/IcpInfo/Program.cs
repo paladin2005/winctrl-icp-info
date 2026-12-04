@@ -67,7 +67,8 @@ internal static class Program
         return 0;
       }
 
-      var tray = new TrayApp(settingsFile);
+      if (args.Contains("--dev")) Log.Write("Developer tools on (--dev)");
+      var tray = new TrayApp(settingsFile, args.Contains("--dev"));
       Console.CancelKeyPress += (_, e) =>
       {
         e.Cancel = true;

@@ -20,7 +20,7 @@ public class IcpProtocolTests
     var reports = new byte[IcpProtocol.FrameReports * IcpProtocol.ReportLength];
     byte sequence = 1;
 
-    var count = IcpProtocol.BuildFrameReports(frame, ref sequence, reports);
+    var count = IcpProtocol.BuildFrameReports(frame, 0xBF06, ref sequence, reports);
 
     Assert.Equal(28, count);
     Assert.Equal(1664, IcpProtocol.CommandBytes);
@@ -33,6 +33,17 @@ public class IcpProtocolTests
       Assert.Equal(i + 1, report[2]);
       Assert.Equal(i < count - 1 ? 60 : 44, report[3]);
     }
+  }
+
+  [Fact]
+  public void CommandsCarryTheConfiguredProductId()
+  {
+    var reports = new byte[IcpProtocol.FrameReports * IcpProtocol.ReportLength];
+    byte sequence = 1;
+
+    IcpProtocol.BuildFrameReports(new byte[IcpProtocol.FrameBytes], 0xBF07, ref sequence, reports);
+
+    Assert.Equal(0xBF07u, BinaryPrimitives.ReadUInt32LittleEndian(reports.AsSpan(4)));
   }
 
   [Fact]
@@ -64,7 +75,7 @@ public class IcpProtocolTests
     var reports = new byte[IcpProtocol.FrameReports * IcpProtocol.ReportLength];
     byte sequence = 250;
 
-    IcpProtocol.BuildFrameReports(frame, ref sequence, reports);
+    IcpProtocol.BuildFrameReports(frame, 0xBF06, ref sequence, reports);
 
     Assert.Equal(250, reports[2]);
     Assert.Equal(0, reports[6 * 64 + 2]);
@@ -75,7 +86,7 @@ public class IcpProtocolTests
   {
     var reports = new byte[IcpProtocol.FrameReports * IcpProtocol.ReportLength];
     byte sequence = 1;
-    var count = IcpProtocol.BuildFrameReports(frame, ref sequence, reports);
+    var count = IcpProtocol.BuildFrameReports(frame, 0xBF06, ref sequence, reports);
     var payload = new List<byte>();
     for (var i = 0; i < count; i++) payload.AddRange(reports.AsSpan(i * 64 + 4, reports[i * 64 + 3]).ToArray());
     return [.. payload];

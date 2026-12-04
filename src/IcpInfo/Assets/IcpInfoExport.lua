@@ -24,6 +24,14 @@ local probeNext
 local probeSent = {}
 local savedParamsFor
 local lastError
+local ded
+local dedLayouts = {}
+local dedDump
+
+local DED_ROWS = 5
+local DED_COLUMNS = 24
+local DED_SEPARATOR = '-----------------------------------------'
+local DED_DUMP_LIMIT = 400
 
 local upstreamStart = LuaExportStart
 local upstreamAfterNextFrame = LuaExportAfterNextFrame
@@ -78,6 +86,181 @@ local function saveCockpitParams(aircraft, suffix)
   file:close()
 end
 
+local function readText(path)
+  local file = io.open(path, 'r')
+  if not file then return nil end
+  local text = file:read('*a')
+  file:close()
+  return text
+end
+
+local function loadDedLayout(module)
+  local scripts = lfs.currentdir() .. '/Mods/aircraft/' .. module .. '/Cockpit/Scripts/'
+  local pagesPath = scripts .. 'Displays/Common/indicator/DED/Pages/'
+  local init = readText(scripts .. 'Displays/Common/indicator/DED/DED_Pages_init.lua')
+  if not init then return nil, 'no DED pages in ' .. scripts end
+  local layout = { names = {}, pages = {}, count = 0, errors = 0 }
+  local page
+  local function place(name, pos, inverse)
+    if type(name) ~= 'string' or type(pos) ~= 'table' then return end
+    local col, row = tonumber(pos[1]), tonumber(pos[2])
+    if not col or not row then return end
+    layout.names[name] = layout.names[name] or {}
+    table.insert(layout.names[name], { page = page, col = col, row = row, inverse = inverse })
+    layout.pages[page][name] = true
+  end
+  local env = setmetatable({}, { __index = _G })
+  env.LockOn_Options = { script_path = scripts, common_script_path = '' }
+  env.addText = function(name, text, pos, inv)
+    if type(inv) == 'table' then
+      place(name .. '_inv', pos, true)
+      place(name, pos, false)
+    else
+      place(name, pos, inv == true)
+    end
+  end
+  env.addAsteriscs = function(name, pos, length)
+    if type(pos) ~= 'table' or type(length) ~= 'number' then return end
+    place(name .. '_lhs', pos, true)
+    place(name .. '_rhs', { pos[1] + length + 1, pos[2] }, true)
+  end
+  env.addLocalPlaceholder = function(name) return { name = name } end
+  env.addBigOFF = function() end
+  local function run(path)
+    local chunk = loadfile(path)
+    if not chunk then
+      layout.errors = layout.errors + 1
+      return
+    end
+    setfenv(chunk, env)
+    if not pcall(chunk) then layout.errors = layout.errors + 1 end
+  end
+  env.dofile = function(path)
+    if type(path) == 'string' and path:find('Common/indicator/DED/Pages/', 1, true) then run(path) end
+  end
+  for relative in init:gmatch('DED_PagesPath%.%."([^"]+)"') do
+    page = relative
+    layout.pages[page] = layout.pages[page] or {}
+    layout.count = layout.count + 1
+    run(pagesPath .. relative)
+  end
+  if layout.count == 0 then return nil, 'no DED pages listed in ' .. scripts end
+  return layout
+end
+
+local function readIndication(text)
+  local items = {}
+  local expectName = false
+  for line in (text .. '\n'):gmatch('([^\n]*)\n') do
+    line = line:gsub('\r$', '')
+    if line == DED_SEPARATOR then
+      expectName = true
+    elseif expectName then
+      items[#items + 1] = { name = line }
+      expectName = false
+    elseif #items > 0 and items[#items].value == nil and line ~= 'children are {' and line ~= '}' then
+      items[#items].value = line
+    end
+  end
+  return items
+end
+
+local function composeDed(layout, items)
+  local present = {}
+  for _, item in ipairs(items) do present[item.name] = true end
+  local scores = {}
+  local function score(page)
+    if scores[page] then return scores[page] end
+    local total = 0
+    for name in pairs(layout.pages[page]) do
+      if present[name] then total = total + 1 end
+    end
+    scores[page] = total
+    return total
+  end
+  local rows, masks = {}, {}
+  for row = 0, DED_ROWS - 1 do
+    rows[row], masks[row] = {}, {}
+    for col = 0, DED_COLUMNS - 1 do
+      rows[row][col] = ' '
+      masks[row][col] = '0'
+    end
+  end
+  local unknown = {}
+  for _, item in ipairs(items) do
+    local candidates = layout.names[item.name]
+    if not candidates then
+      if item.value and item.value ~= '' and item.value ~= 'children are {' then unknown[#unknown + 1] = item.name end
+    elseif item.value and item.value ~= '' then
+      local best = candidates[1]
+      for i = 2, #candidates do
+        if score(candidates[i].page) > score(best.page) then best = candidates[i] end
+      end
+      if best.row >= 0 and best.row < DED_ROWS then
+        for i = 1, #item.value do
+          local col = best.col + i - 1
+          if col >= 0 and col < DED_COLUMNS then
+            rows[best.row][col] = item.value:sub(i, i)
+            if best.inverse then masks[best.row][col] = '1' end
+          end
+        end
+      end
+    end
+  end
+  local lines = {}
+  for row = 0, DED_ROWS - 1 do
+    lines[#lines + 1] = 'ded' .. row .. ' ' .. table.concat(rows[row], '', 0, DED_COLUMNS - 1) .. '|' .. table.concat(masks[row], '', 0, DED_COLUMNS - 1)
+  end
+  return lines, unknown
+end
+
+local function dumpDed(aircraft, text, lines, unknown)
+  if not dedDump then
+    local name = tostring(aircraft):gsub('[^%w%-_]', '_')
+    dedDump = { path = lfs.writedir() .. 'Logs/IcpInfo-ded-' .. name .. '.txt', count = 0, pages = {} }
+    local file = io.open(dedDump.path, 'w')
+    if file then file:close() end
+  end
+  if dedDump.count >= DED_DUMP_LIMIT then return end
+  local names = {}
+  for name in text:gmatch(DED_SEPARATOR .. '\n([^\n]*)') do names[#names + 1] = name end
+  local key = table.concat(names, '|')
+  if dedDump.pages[key] then return end
+  dedDump.pages[key] = true
+  dedDump.count = dedDump.count + 1
+  local file = io.open(dedDump.path, 'a')
+  if not file then return end
+  file:write('==== ', dedDump.count, '\n')
+  for _, line in ipairs(lines) do file:write(line, '\n') end
+  if #unknown > 0 then file:write('unknown: ', table.concat(unknown, ', '), '\n') end
+  file:write(text, '\n')
+  file:close()
+end
+
+local function dedLines(aircraft, lines)
+  if not ded then return end
+  local layout = dedLayouts[ded.module]
+  if layout == nil then
+    local loaded, err = loadDedLayout(ded.module)
+    layout = loaded or false
+    dedLayouts[ded.module] = layout
+    if loaded then
+      log.write('ICPINFO', log.INFO, 'DED layout of ' .. ded.module .. ': ' .. loaded.count .. ' pages, ' .. loaded.errors .. ' errors')
+    else
+      report('DED layout of ' .. ded.module .. ' not loaded: ' .. tostring(err))
+    end
+  end
+  if not layout then return end
+  local succeeded, text = pcall(list_indication, ded.indicator)
+  if not succeeded or type(text) ~= 'string' then return end
+  if text ~= ded.text then
+    ded.text = text
+    ded.lines, ded.unknown = composeDed(layout, readIndication(text))
+    dumpDed(aircraft, text, ded.lines, ded.unknown)
+  end
+  for _, line in ipairs(ded.lines) do lines[#lines + 1] = line end
+end
+
 local function readCommands(aircraft)
   if not receiver then return end
   while true do
@@ -93,6 +276,12 @@ local function readCommands(aircraft)
       params = {}
       paramHandles = {}
       for name in paramList:gmatch('%S+') do params[#params + 1] = name end
+    end
+    local indicator, module = data:match('^ded%s+(%d+)%s+(%S+)')
+    if indicator then
+      if not ded or ded.indicator ~= tonumber(indicator) or ded.module ~= module then ded = { indicator = tonumber(indicator), module = module } end
+    elseif data:match('^ded%s+off') then
+      ded = nil
     end
     local from, to = data:match('^probe%s+(%d+)%s+(%d+)')
     if from then
@@ -198,6 +387,7 @@ local function state(self)
   if type(get_param_handle) == 'function' then lines[#lines + 1] = 'paramhandles 1' end
 
   readParams(lines)
+  dedLines(self.Name, lines)
   local device = GetDevice and GetDevice(0)
   probe(device, lines)
   if #args > 0 and device then
@@ -237,6 +427,8 @@ function LuaExportStart()
   paramHandles = {}
   probeFrom = nil
   savedParamsFor = nil
+  ded = nil
+  dedDump = nil
   nextSendAt = 0
   log.write('ICPINFO', log.INFO, 'ICP Info export started; get_param_handle ' .. (type(get_param_handle) == 'function' and 'available' or 'not available'))
 end

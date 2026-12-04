@@ -61,6 +61,10 @@ internal sealed class DcsLink : IDisposable
 
   public void RequestParams(IReadOnlyCollection<string> names) => Send($"params {string.Join(' ', names)}");
 
+  public void RequestDed(DedSource source) => Send($"ded {source.Indicator} {source.Module}");
+
+  public void StopDed() => Send("ded off");
+
   public void StartProbe()
   {
     lock (_probeGate) _probe.Clear();

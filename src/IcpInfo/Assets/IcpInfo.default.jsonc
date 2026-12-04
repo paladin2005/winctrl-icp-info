@@ -9,11 +9,16 @@
   // Most screen updates per second (1-30). Each update takes about 28 ms on the USB cable.
   "refreshRate": 20,
 
+  // The ICP's USB id. "4098:BF06" is the WinWing ViperAce ICP. If ICP Info does not find yours,
+  // the tray menu's "Show controllers" lists it with its USB id: write that id here.
+  "icpUsb": "4098:BF06",
+
   // While one of these programs runs, ICP Info leaves the screen to SimAppPro.
   "pauseWhileRunning": [ "Falcon BMS.exe" ],
 
-  // In these DCS aircraft ICP Info leaves the screen to SimAppPro, in every mode.
-  "pauseInAircraft": [ "F-16C_50" ],
+  // In these DCS aircraft ICP Info leaves the screen blank, in every mode.
+  // The F-16C_50 needs no entry: ICP Info draws its DED, and leaves it to SimAppPro while SimAppPro runs.
+  "pauseInAircraft": [ ],
 
   // Your controllers and what each of their axes shows on the ICP.
   // The tray menu's "Show controllers" lists every connected controller with the line to copy here.

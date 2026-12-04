@@ -71,8 +71,17 @@ internal static class DeviceReport
     }
 
     text.AppendLine();
-    var icp = HidCollections.Find(IcpProtocol.VendorId, IcpProtocol.ProductId);
-    text.AppendLine(icp.Any(c => c.OutputReportLength == IcpProtocol.ReportLength) ? "ICP: connected (USB 4098:BF06)" : "ICP: NOT CONNECTED (USB 4098:BF06)");
+    var usb = (settings ?? new AppSettings()).Icp;
+    var icp = HidCollections.Find(usb.VendorId, usb.ProductId);
+    if (icp.Any(c => c.OutputReportLength == IcpProtocol.ReportLength))
+    {
+      text.AppendLine(CultureInfo.InvariantCulture, $"ICP: connected (USB {usb})");
+    }
+    else
+    {
+      text.AppendLine(CultureInfo.InvariantCulture, $"ICP: NOT CONNECTED (USB {usb})");
+      text.AppendLine("  If your ICP is in the list above with another USB id, write that id in \"icpUsb\" in IcpInfo.jsonc.");
+    }
     return text.ToString();
   }
 

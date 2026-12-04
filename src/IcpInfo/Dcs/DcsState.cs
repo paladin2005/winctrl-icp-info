@@ -14,13 +14,14 @@ internal sealed class DcsState
   public Dictionary<int, double> Probe { get; } = [];
   public Dictionary<string, double> Params { get; } = new(StringComparer.Ordinal);
   public bool Probing => Values.ContainsKey("probing");
+  public DedText? Ded { get; private init; }
 
   public double? Value(string key) => Values.TryGetValue(key, out var value) ? value : null;
 
   public static DcsState? Parse(string text)
   {
-    var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    if (lines.Length == 0 || lines[0] != Header) return null;
+    var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    if (lines.Length == 0 || lines[0].Trim() != Header) return null;
 
     string? aircraft = null;
     var stopped = false;
@@ -28,8 +29,21 @@ internal sealed class DcsState
     var args = new Dictionary<int, double>();
     var probe = new Dictionary<int, double>();
     var parameters = new Dictionary<string, double>(StringComparer.Ordinal);
-    foreach (var line in lines.Skip(1))
+    string[]? dedRows = null;
+    string[]? dedInverse = null;
+    foreach (var raw in lines.Skip(1))
     {
+      if (DedText.TryReadRow(raw.TrimEnd('\r'), out var dedRow, out var rowText, out var rowInverse))
+      {
+        dedRows ??= DedText.Blank();
+        dedInverse ??= DedText.Blank('0');
+        dedRows[dedRow] = rowText;
+        dedInverse[dedRow] = rowInverse;
+        continue;
+      }
+
+      var line = raw.Trim();
+      if (line.Length == 0) continue;
       var space = line.IndexOf(' ');
       var key = space < 0 ? line : line[..space];
       var rest = space < 0 ? "" : line[(space + 1)..].Trim();
@@ -61,7 +75,13 @@ internal sealed class DcsState
       }
     }
 
-    var state = new DcsState { Aircraft = aircraft, Stopped = stopped, Seat = values.TryGetValue("seat", out var seat) ? (int)seat : 0 };
+    var state = new DcsState
+    {
+      Aircraft = aircraft,
+      Stopped = stopped,
+      Seat = values.TryGetValue("seat", out var seat) ? (int)seat : 0,
+      Ded = dedRows is null ? null : new DedText(dedRows, dedInverse!),
+    };
     foreach (var (key, value) in values) state.Values[key] = value;
     foreach (var (arg, value) in args) state.Args[arg] = value;
     foreach (var (arg, value) in probe) state.Probe[arg] = value;

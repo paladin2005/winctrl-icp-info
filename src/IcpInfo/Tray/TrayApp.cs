@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace IcpInfo;
 
-internal sealed unsafe class TrayApp(SettingsFile settingsFile)
+internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
 {
   private const string ClassName = "IcpInfoTray";
   private const uint TrayCallback = Native.WmApp + 1;
@@ -126,7 +126,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile)
       switch (DcsExport.Status())
       {
         case DcsExportStatus.Installed:
-          Append(menu, Native.MfString | (_indicator.Discovering ? Native.MfChecked : 0), CommandDiscover, "Discover cockpit controls (this flight)");
+          if (developer) Append(menu, Native.MfString | (_indicator.Discovering ? Native.MfChecked : 0), CommandDiscover, "Discover cockpit controls (this flight)");
           Append(menu, Native.MfString | Native.MfGrayed | Native.MfChecked, 0, "DCS export installed");
           break;
         case DcsExportStatus.NotInstalled:
