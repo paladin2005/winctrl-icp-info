@@ -109,7 +109,7 @@ public class TelemetryTests
     Assert.Equal(0, values.Roll);
     Assert.Equal(0.3, values.Rudder);
     Assert.Equal(2, values.Throttles.Length);
-    Assert.Equal(0.75, values.Throttles[0]);
+    Assert.Equal(0.7222, values.Throttles[0]!.Value, 4);
     Assert.False(values.ShowCollective);
     Assert.Null(values.ParkingBrake);
     Assert.Contains(71, AircraftProfiles.Args("FA-18C_hornet", 0));
@@ -168,10 +168,10 @@ public class TelemetryTests
     var unknown = DcsState.Parse("icpinfo 1NLaircraft A-10A".Replace("NL", "\n"))!;
     var raw = new ControlValues(null, null, null, [null], null, null, null, false);
 
-    Assert.Equal(0.5889, DcsControls.Read(mirage, raw).Detents!.Single());
-    Assert.Equal(0.77, DcsControls.Read(hornet, raw).Detents!.Single());
+    Assert.Equal(0.5278, DcsControls.Read(mirage, raw).Detents!.Single(), 4);
+    Assert.Equal(0.7444, DcsControls.Read(hornet, raw).Detents!.Single(), 4);
     Assert.Empty(DcsControls.Read(unknown, raw).Detents!);
-    Assert.Equal(0.8, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single());
+    Assert.Equal(0.7778, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single(), 4);
     Assert.Null(raw.Detents);
     Assert.Contains("throttle_AB_detentPos", AircraftProfiles.Params("Mirage-F1CE", 0));
   }
@@ -198,7 +198,7 @@ public class TelemetryTests
   [Fact]
   public void ModulesWithoutBaseSensorsUseTheFamilyThatMoves()
   {
-    var f5 = DcsState.Parse("icpinfo 1NLaircraft F-5E-3NLparams BASE_SENSOR_STICK_ROLL_POS:0.0000 BASE_SENSOR_STICK_PITCH_POS:0.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.0000 stickResultingRollPos:0.5000 stickResultingPitchPos:0.0000 throttleResultingPos:0.4000 leftWheelBrakePedalPos:0.3000 ExternalFM:HumanInfo:StickP:-1.0000".Replace("NL", "\n"))!;
+    var f5 = DcsState.Parse("icpinfo 1NLaircraft Test-Module-1NLparams BASE_SENSOR_STICK_ROLL_POS:0.0000 BASE_SENSOR_STICK_PITCH_POS:0.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.0000 stickResultingRollPos:0.5000 stickResultingPitchPos:0.0000 throttleResultingPos:0.4000 leftWheelBrakePedalPos:0.3000 ExternalFM:HumanInfo:StickP:-1.0000".Replace("NL", "\n"))!;
     var raw = new ControlValues(0.9, 0.9, 0.9, [0.9], 0.9, 0.9, null, false);
 
     var family = DcsControls.MovingFamily(f5);
@@ -211,6 +211,42 @@ public class TelemetryTests
     Assert.Equal(0.3, values.BrakeLeft);
     Assert.Equal(-1, f5.Params["ExternalFM:HumanInfo:StickP"]);
     Assert.Contains("ExternalFM:HumanInfo:StickR", AircraftProfiles.Params("F-5E-3", 0));
+  }
+
+  [Fact]
+  public void F5UsesItsCockpitArgumentsWithIdleAsZero()
+  {
+    var state = DcsState.Parse("icpinfo 1NLaircraft F-5E-3NLargs 71:1.0000 74:1.0000 104:0.1000 105:1.0000".Replace("NL", "\n"))!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(1, values.Roll);
+    Assert.Equal(1, values.Pitch);
+    Assert.Equal(new double?[] { 0, 1 }, values.Throttles);
+    Assert.Contains(74, AircraftProfiles.Args("F-5E-3", 0));
+  }
+
+  [Theory]
+  [InlineData(-0.29, 0)]
+  [InlineData(-0.145, 0.25)]
+  [InlineData(0, 0.5)]
+  [InlineData(0.5, 0.75)]
+  [InlineData(1, 1)]
+  public void AsymmetricStickTravelMapsEachSideToItsEnd(double arg, double expected)
+  {
+    Assert.Equal(expected, new ArgAxis(74, -0.29, 1) { Center = 0 }.Normalize(arg), 4);
+  }
+
+  [Fact]
+  public void FlamingCliffsBrakesFallBackToTheControllersWhenTheirParamsNeverMove()
+  {
+    var a10 = DcsState.Parse("icpinfo 1NLaircraft A-10ANLparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 leftWheelBrakePedalPos:0.0000 rightWheelBrakePedalPos:0.0000".Replace("NL", "\n"))!;
+    var raw = new ControlValues(null, null, null, [null], 0.6, 0.4, null, false);
+
+    Assert.False(DcsControls.BrakesMove(a10));
+    Assert.Equal(0.6, DcsControls.Read(a10, raw, brakesMove: false).BrakeLeft);
+    Assert.Equal(0, DcsControls.Read(a10, raw, brakesMove: true).BrakeLeft);
   }
 
   [Fact]

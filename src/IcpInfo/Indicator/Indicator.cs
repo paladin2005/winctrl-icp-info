@@ -57,6 +57,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
     ProbeRecorder? recorder = null;
     var twinSessions = new HashSet<string>(StringComparer.Ordinal);
     var families = new Dictionary<string, string>(StringComparer.Ordinal);
+    var brakeSessions = new HashSet<string>(StringComparer.Ordinal);
     long nextProbeRequest = 0;
     var font = DedFont.Load();
     var frame = new FrameBuffer();
@@ -243,7 +244,8 @@ internal sealed class Indicator(SettingsFile settingsFile)
             }
 
             var family = families.GetValueOrDefault(session, AircraftProfiles.DefaultFamily);
-            var values = DcsControls.Read(dcs, raw, twin, family);
+            if (DcsControls.BrakesMove(dcs)) brakeSessions.Add(session);
+            var values = DcsControls.Read(dcs, raw, twin, family, brakeSessions.Contains(session));
             var usesCockpit = DcsControls.UsesCockpit(dcs, twin, family);
             check.Observe(dcs, DcsControls.Profile(dcs, twin, family), role => sources.Raw(controllers, role));
             recorder?.Add(link!.ProbeValues(), role => sources.Raw(controllers, role));

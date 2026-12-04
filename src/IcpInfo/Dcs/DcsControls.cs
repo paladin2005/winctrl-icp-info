@@ -29,12 +29,19 @@ internal static class DcsControls
     || state.Params.GetValueOrDefault(AircraftProfiles.RightEngineRpm) > 0.01
     || state.Params.GetValueOrDefault("BASE_SENSOR_RIGHT_THROTTLE_POS") > 0.01;
 
-  public static ControlValues Read(DcsState state, ControlValues raw, bool twin = false, string family = AircraftProfiles.DefaultFamily)
+  public static bool BrakesMove(DcsState state) =>
+    state.Params.GetValueOrDefault("leftWheelBrakePedalPos") > 0.01 || state.Params.GetValueOrDefault("rightWheelBrakePedalPos") > 0.01;
+
+  public static ControlValues Read(DcsState state, ControlValues raw, bool twin = false, string family = AircraftProfiles.DefaultFamily, bool brakesMove = true)
   {
     var profile = Profile(state, twin, family);
+    if (profile is { ShortName: null } && !brakesMove) profile = profile with { BrakeLeft = null, BrakeRight = null };
     var values = profile is null ? raw : FromProfile(state, profile, raw);
     var parking = AircraftProfiles.ParkingBrake(state.Aircraft, state.Seat);
-    var afterburner = (profile?.AfterburnerDetent ?? new ParamAxis("throttle_AB_detentPos", 0, 1)).Read(state) is { } published and > 0 ? published : AircraftProfiles.AfterburnerMark(state.Aircraft);
+    var mark = (profile?.AfterburnerDetent ?? new ParamAxis("throttle_AB_detentPos", 0, 1)).Raw(state) is { } published and > 0
+      ? published
+      : AircraftProfiles.AfterburnerMark(state.Aircraft);
+    var afterburner = mark is { } position ? profile?.Throttles.FirstOrDefault()?.Normalize(position) ?? position : (double?)null;
     return values with
     {
       ParkingBrake = parking is not null && state.Args.TryGetValue(parking.Arg, out var value) ? parking.IsOn(value) : null,
