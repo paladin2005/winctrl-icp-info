@@ -27,6 +27,7 @@ local lastError
 local ded
 local dedLayouts = {}
 local dedDump
+local dumps = false
 
 local DED_ROWS = 5
 local DED_COLUMNS = 24
@@ -256,7 +257,7 @@ local function dedLines(aircraft, lines)
   if text ~= ded.text then
     ded.text = text
     ded.lines, ded.unknown = composeDed(layout, readIndication(text))
-    dumpDed(aircraft, text, ded.lines, ded.unknown)
+    if dumps then dumpDed(aircraft, text, ded.lines, ded.unknown) end
   end
   for _, line in ipairs(ded.lines) do lines[#lines + 1] = line end
 end
@@ -283,6 +284,7 @@ local function readCommands(aircraft)
     elseif data:match('^ded%s+off') then
       ded = nil
     end
+    if data:match('^dumps%s+on') then dumps = true end
     local from, to = data:match('^probe%s+(%d+)%s+(%d+)')
     if from then
       probeFrom = tonumber(from)
@@ -429,6 +431,7 @@ function LuaExportStart()
   savedParamsFor = nil
   ded = nil
   dedDump = nil
+  dumps = false
   nextSendAt = 0
   log.write('ICPINFO', log.INFO, 'ICP Info export started; get_param_handle ' .. (type(get_param_handle) == 'function' and 'available' or 'not available'))
 end
@@ -446,7 +449,7 @@ function LuaExportAfterNextFrame()
       send('icpinfo 1\nidle')
       return
     end
-    if savedParamsFor ~= aircraft then
+    if dumps and savedParamsFor ~= aircraft then
       savedParamsFor = aircraft
       saveCockpitParams(aircraft, '')
     end

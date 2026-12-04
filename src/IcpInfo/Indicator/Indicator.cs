@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace IcpInfo;
 
-internal sealed class Indicator(SettingsFile settingsFile)
+internal sealed class Indicator(SettingsFile settingsFile, bool developer)
 {
   private static readonly long SecondTicks = Stopwatch.Frequency;
   private static readonly long RetryTicks = Stopwatch.Frequency * 3;
@@ -10,6 +10,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
   private static readonly TimeSpan PausedWait = TimeSpan.FromMilliseconds(250);
   private static readonly string[] NoAxesScreen = ["NO AXES SET UP YET", "TRAY ICON MENU:", "SHOW CONTROLLERS, THEN", "OPEN SETTINGS"];
   private static readonly string[] WaitingLines = ["WAITING", "FOR DCS"];
+  private static readonly string[] WaitingWithoutAxesLines = ["WAITING", "FOR DCS", "", "CONTROLLERS", "ARE OPTIONAL"];
   private static readonly string[] WaitingDedLines = ["WAITING FOR THE DED"];
   private const string SimAppPro = "SimAppPro.exe";
 
@@ -55,7 +56,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
     using var controllers = new Controllers();
     using var link = DcsLink.TryOpen(out var linkMessage);
     Log.Write(linkMessage);
-    var check = new ProfileCheck();
+    var check = developer ? new ProfileCheck() : null;
     ProbeRecorder? recorder = null;
     var twinSessions = new HashSet<string>(StringComparer.Ordinal);
     var families = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -164,7 +165,8 @@ internal sealed class Indicator(SettingsFile settingsFile)
         var dcs = link?.Current;
         var aircraft = dcs?.Aircraft;
         var aircraftPause = aircraft is not null && settings is not null && settings.PauseInAircraft.Any(a => string.Equals(a.Trim(), aircraft, StringComparison.OrdinalIgnoreCase));
-        var telemetry = _mode == "telemetry" || (_mode == "auto" && aircraft is not null);
+        var noAxes = sources is { Any: false };
+        var telemetry = _mode == "telemetry" || (_mode == "auto" && (aircraft is not null || noAxes));
         var dedSource = AircraftProfiles.Ded(aircraft);
         var dedPause = dedSource is not null && simAppProRunning;
         var showsDed = dedSource is not null && !simAppProRunning && _mode != "controllers";
@@ -211,6 +213,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
         if (link is not null && showsDed && !paused && (dedRequested != dedSource || dcs!.Ded is null) && now >= nextDedRequest)
         {
           link.RequestDed(dedSource!);
+          if (developer) link.RequestDumps();
           dedRequested = dedSource;
           nextDedRequest = now + SecondTicks;
         }
@@ -228,7 +231,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
             display.Submit(frame.Bits);
           }
 
-          check.Observe(null, null, _ => null);
+          check?.Observe(null, null, _ => null);
           wasPaused = true;
           Array.Clear(sent);
           lastSent = 0;
@@ -241,11 +244,11 @@ internal sealed class Indicator(SettingsFile settingsFile)
         var inAircraft = telemetry && dcs is not null && aircraft is not null;
         if (showsDed)
         {
-          check.Observe(null, null, _ => null);
+          check?.Observe(null, null, _ => null);
           if (dcs?.Ded is { } ded) DedScreen.Draw(frame, font, ded);
           else TextScreen.Draw(frame, font, WaitingDedLines);
         }
-        else if (settings is not null && layout is not null && sources is not null && (settingsError.Length == 0 || inAircraft))
+        else if (settings is not null && layout is not null && sources is not null && (settingsError.Length == 0 || telemetry))
         {
           if (now >= nextControllerTry)
           {
@@ -258,23 +261,24 @@ internal sealed class Indicator(SettingsFile settingsFile)
 
           if (!telemetry)
           {
-            check.Observe(null, null, _ => null);
+            check?.Observe(null, null, _ => null);
             layout.Draw(frame, raw, ControlsLayout.ControllerLines(raw));
           }
           else if (!inAircraft)
           {
-            check.Observe(null, null, _ => null);
-            layout.Draw(frame, raw, WaitingLines);
+            check?.Observe(null, null, _ => null);
+            layout.Draw(frame, raw, noAxes ? WaitingWithoutAxesLines : WaitingLines);
           }
           else
           {
             var wantedArgs = AircraftProfiles.Args(aircraft, dcs!.Seat);
-            var wantedParams = AircraftProfiles.Params(aircraft, dcs.Seat);
+            var wantedParams = AircraftProfiles.Params(aircraft, dcs.Seat, developer);
             var request = $"{aircraft} {dcs.Seat}: {string.Join(' ', wantedArgs)} | {string.Join(' ', wantedParams)}";
             if (link is not null && now >= nextArgsRequest && (request != requested || !wantedArgs.All(dcs.Args.ContainsKey) || dcs.Params.Count == 0))
             {
               if (wantedArgs.Count > 0) link.RequestArgs(wantedArgs);
               link.RequestParams(wantedParams);
+              if (developer) link.RequestDumps();
               requested = request;
               nextArgsRequest = now + SecondTicks;
             }
@@ -285,7 +289,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
             if (!families.ContainsKey(session) && DcsControls.MovingFamily(dcs) is { } moving)
             {
               families[session] = moving;
-              Log.Write($"{session}: cockpit values from the {moving} params");
+              if (developer) Log.Write($"{session}: cockpit values from the {moving} params");
             }
 
             var family = families.GetValueOrDefault(session, AircraftProfiles.DefaultFamily);
@@ -293,7 +297,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
             signs.Observe(session, DcsControls.Profile(dcs, twin, family), dcs, role => sources.Raw(controllers, role));
             var values = DcsControls.Read(dcs, raw, twin, family, brakeSessions.Contains(session), signs.Flipped);
             var usesCockpit = DcsControls.UsesCockpit(dcs, twin, family);
-            check.Observe(dcs, DcsControls.Profile(dcs, twin, family), role => sources.Raw(controllers, role));
+            check?.Observe(dcs, DcsControls.Profile(dcs, twin, family), role => sources.Raw(controllers, role));
             recorder?.Add(link!.ProbeValues(), role => sources.Raw(controllers, role));
 
             if (now >= nextTelemetryText || telemetryAircraft != aircraft)
@@ -310,7 +314,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
         }
         else
         {
-          check.Observe(null, null, _ => null);
+          check?.Observe(null, null, _ => null);
           TextScreen.Draw(frame, font, settingsError);
         }
 
@@ -326,7 +330,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
     }
     finally
     {
-      check.Observe(null, null, _ => null);
+      check?.Observe(null, null, _ => null);
       if (recorder is not null)
       {
         foreach (var line in recorder.Report()) Log.Write(line);

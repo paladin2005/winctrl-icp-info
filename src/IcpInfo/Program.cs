@@ -60,7 +60,7 @@ internal static class Program
           stop.Cancel();
         };
         Log.Write($"Test run: {seconds} s, Ctrl+C stops it");
-        var indicator = new Indicator(settingsFile);
+        var indicator = new Indicator(settingsFile, args.Contains("--dev"));
         if (args.Contains("--discover")) indicator.ToggleDiscovery();
         indicator.Run(stop.Token);
         Log.Write("Test run finished");

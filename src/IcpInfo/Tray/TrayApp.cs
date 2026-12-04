@@ -18,7 +18,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
 
   private static TrayApp? _current;
 
-  private readonly Indicator _indicator = new(settingsFile);
+  private readonly Indicator _indicator = new(settingsFile, developer);
   private readonly CancellationTokenSource _stop = new();
   private Thread? _thread;
   private nint _window;

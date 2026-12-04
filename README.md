@@ -54,14 +54,15 @@ Cockpits known so far: F/A-18C, AH-64D (pilot and CPG seats), UH-1H, P-51D, TF-5
 
 **Several engines:** `throttle`, `throttle2`, `throttle3` and `throttle4` share the throttle bar, split by thin lines, left to right (the bar is 1 to 3 pixels wider). The THR text shows one value while the levers are together, both values when two are apart (`72/68`), and the range with three or four (`68-72`).
 
-To find which axis a control is: hold it at one end, choose Show controllers again and see which value under "Axes now" went to 0% or 100%. With no axes set up, the ICP screen says so.
+To find which axis a control is: hold it at one end, choose Show controllers again and see which value under "Axes now" went to 0% or 100%. Controllers are optional for DCS: in an aircraft the drawing comes from DCS, and your controllers only fill in what an aircraft does not publish (the toe brakes of the Flaming Cliffs aircraft, for example). With no axes set up, the controllers mode says so on the ICP, and the auto mode waits for DCS.
 
 The indicator shows the controller's own position, as Windows reports it: DCS curves, dead zones and saturation are not applied.
 
 ## Command line (for testing)
 
 ```
-IcpInfo.exe --dev                  the tray app with developer tools in its menu (Discover cockpit controls)
+IcpInfo.exe --dev                  the tray app with developer tools: Discover cockpit controls in the menu, Check lines
+                                   in the log, cockpit params and DED dumps in Saved Games\DCS\Logs (off without --dev)
 IcpInfo.exe --list                 the Show controllers report, to the console
 IcpInfo.exe --install-dcs          the same as the menu's Install DCS export
 IcpInfo.exe --test 60              draws for 60 seconds without the tray icon (Ctrl+C stops it); add --discover to discover during it

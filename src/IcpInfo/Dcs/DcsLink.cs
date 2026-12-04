@@ -65,6 +65,8 @@ internal sealed class DcsLink : IDisposable
 
   public void StopDed() => Send("ded off");
 
+  public void RequestDumps() => Send("dumps on");
+
   public void StartProbe()
   {
     lock (_probeGate) _probe.Clear();

@@ -226,7 +226,7 @@ internal static class AircraftProfiles
     return [.. args.Distinct()];
   }
 
-  public static List<string> Params(string? aircraft, int seat)
+  public static List<string> Params(string? aircraft, int seat, bool checks = false)
   {
     var names = new List<string>();
     if (Find(aircraft, seat) is { } profile)
@@ -235,8 +235,8 @@ internal static class AircraftProfiles
       if (profile.AfterburnerDetent is ParamAxis detent) names.Add(detent.Name);
     }
 
-    names.AddRange(GenericFamilies(twin: true).SelectMany(f => f.Profile.Axes()).Select(a => a.Axis).OfType<ParamAxis>().Select(a => a.Name));
-    names.Add("throttle_AB_detentPos");
+    names.AddRange((checks ? GenericFamilies(twin: true) : DisplayFamilies(twin: true)).SelectMany(f => f.Profile.Axes()).Select(a => a.Axis).OfType<ParamAxis>().Select(a => a.Name));
+    names.AddRange([LeftBrakePedal.Name, RightBrakePedal.Name, "throttle_AB_detentPos"]);
     if (StabilizerTrim(aircraft)?.Axis is ParamAxis stabilizer) names.Add(stabilizer.Name);
     names.AddRange([HeliCollective.Name, RightEngineRpm]);
     names.AddRange(new[] { Trim.Roll, Trim.Pitch, Trim.Rudder }.OfType<ParamAxis>().Select(a => a.Name));

@@ -295,6 +295,15 @@ public class TelemetryTests
   }
 
   [Fact]
+  public void CheckOnlyParamsAreRequestedOnlyForChecks()
+  {
+    Assert.DoesNotContain("BASE_SENSOR_STICK_ROLL_POS", AircraftProfiles.Params("F-14B", 0));
+    Assert.Contains("BASE_SENSOR_STICK_ROLL_POS", AircraftProfiles.Params("F-14B", 0, checks: true));
+    Assert.Contains("BASE_SENSOR_STICK_ROLL_POS", AircraftProfiles.Params("Mirage-F1EE", 0));
+    Assert.Contains("leftWheelBrakePedalPos", AircraftProfiles.Params("F-14B", 0));
+  }
+
+  [Fact]
   public void ParamsAreParsedAndRequested()
   {
     var state = DcsState.Parse("icpinfo 1\naircraft F-14B\nparams BASE_SENSOR_STICK_ROLL_POS:-0.2500 stickOwnSeatRollPos:0.1000")!;
