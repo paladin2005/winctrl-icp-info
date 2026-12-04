@@ -22,6 +22,7 @@ No window, no installer, no service and no startup entry. You run one exe, it si
 - [DCS telemetry](#dcs-telemetry)
 - [The F-16C DED](#the-f-16c-ded)
 - [Aircraft](#aircraft)
+  - [Aircraft not tested yet](#aircraft-not-tested-yet) (how you can help)
 - [Settings](#settings)
 - [Command line](#command-line)
 - [Files it writes](#files-it-writes)
@@ -202,6 +203,21 @@ Some modules publish their generic values with the stick reversed. The ones in t
 
 The trim "x" and the pedal trim tick come from DCS's force feedback centre, so they show in every aircraft that publishes it, sometimes even where DCS's own box does not draw them (the Mi-24P, for example).
 
+### Aircraft not tested yet
+
+I have tested ICP Info with many modules, and it works well in them, but not with all of them. I also don't own every DCS module: for example the F-14, the Mirage 2000C and the AJS-37 Viggen, and most of the newest ones like the MiG-29A, the C-130J, the F-100 and the La-7. I don't know how ICP Info behaves in those.
+
+Most modules publish DCS's generic cockpit values, so there is a good chance they just work. If a module looks wrong (a cross that does not move or moves the wrong way, no throttle, wrong brakes, a `*` after the name), this is how you can help me add it. It takes a few minutes:
+
+1. Set up your controllers in the settings first (see [Controllers](#controllers)). Discover compares the cockpit with your own controllers, so it needs them.
+2. Exit ICP Info from the tray menu and start it again with `IcpInfo.exe --dev` (from a command prompt in its folder, or with a shortcut that has `--dev` at the end of its target).
+3. Tray icon > **Discover cockpit controls (this flight)**.
+4. Start a mission in that aircraft. In the cockpit, move each control slowly to both ends, one at a time: stick left and right, stick forward and back, rudder, each throttle, the collective, each toe brake. If the aircraft has them, also move the trim and set and release the parking brake.
+5. End the mission. Discover switches itself off and writes what it found in the log.
+6. Open an [issue](https://github.com/paladin2005/winctrl-icp-info/issues) with the aircraft's name and attach `IcpInfo.log` (next to the exe) and the `IcpInfo-*.txt` files from `Saved Games\DCS\Logs`.
+
+With those files I can see which cockpit animations and values follow each of your controls and add a profile for that aircraft. When you are done, start ICP Info again without `--dev`, so it writes no diagnostic files.
+
 ## Settings
 
 `IcpInfo.jsonc` sits next to the exe. It is JSON with comments, and every key is explained inside it. Changes apply as soon as you save the file. A mistake shows on the ICP with its line number (and in `IcpInfo.log`) until you fix it and save again.
@@ -300,7 +316,7 @@ ICP Info writes nothing else: no registry keys, no services, no scheduled tasks,
 
 **Slight ghosting on the DED.** That is the display itself. A lower `telemetry.textRate` makes the text easier to read.
 
-**Reporting a problem.** Please open an [issue](https://github.com/paladin2005/winctrl-icp-info/issues). For an aircraft that looks wrong: exit ICP Info, start it with `IcpInfo.exe --dev`, fly that aircraft for a minute and move every control, end the mission, and attach `IcpInfo.log` (next to the exe; its first line is the version) and the `IcpInfo-*.txt` files from `Saved Games\DCS\Logs`.
+**Reporting a problem.** Please open an [issue](https://github.com/paladin2005/winctrl-icp-info/issues) and attach `IcpInfo.log` (next to the exe; its first line is the version). For an aircraft that looks wrong, or one that is not in the tested list, follow the steps in [Aircraft not tested yet](#aircraft-not-tested-yet).
 
 ## Building from source
 
