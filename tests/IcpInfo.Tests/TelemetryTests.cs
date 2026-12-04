@@ -173,6 +173,7 @@ public class TelemetryTests
     Assert.Empty(DcsControls.Read(unknown, raw).Detents!);
     Assert.Equal(0.7778, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single(), 4);
     Assert.Null(raw.Detents);
+    Assert.Equal(0.7875, DcsControls.Read(DcsState.Parse("icpinfo 1" + (char)10 + "aircraft F-4E-45MC")!, raw).Detents!.Single(), 4);
     Assert.Contains("throttle_AB_detentPos", AircraftProfiles.Params("Mirage-F1CE", 0));
   }
 
@@ -247,6 +248,22 @@ public class TelemetryTests
     Assert.False(DcsControls.BrakesMove(a10));
     Assert.Equal(0.6, DcsControls.Read(a10, raw, brakesMove: false).BrakeLeft);
     Assert.Equal(0, DcsControls.Read(a10, raw, brakesMove: true).BrakeLeft);
+  }
+
+  [Fact]
+  public void F4ShowsTheControllerStickAsASecondMarkerAndIgnoresItsPinnedTrim()
+  {
+    var f4 = DcsState.Parse("icpinfo 1NLaircraft F-4E-45MCNLargs 1:0.0000 2:0.0000NLparams BASE_SENSOR_FFB_STICK_NEUTRAL_Y:-1.0000".Replace("NL", ((char)10).ToString()))!;
+    var hornet = DcsState.Parse("icpinfo 1NLaircraft FA-18C_hornetNLargs 74:0.0000".Replace("NL", ((char)10).ToString()))!;
+    var raw = new ControlValues(0.9, 0.1, null, [null], null, null, null, false);
+
+    var values = DcsControls.Read(f4, raw);
+
+    Assert.Equal(0.5, values.Roll);
+    Assert.Equal(0.9, values.InputRoll);
+    Assert.Equal(0.1, values.InputPitch);
+    Assert.Null(values.TrimPitch);
+    Assert.Null(DcsControls.Read(hornet, raw).InputRoll);
   }
 
   [Fact]

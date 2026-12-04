@@ -115,6 +115,18 @@ public class DrawingTests
   }
 
   [Fact]
+  public void ControllerStickIsASmallHollowSquare()
+  {
+    var frame = new FrameBuffer();
+
+    new ControlsLayout(new AppSettings(), Font).Draw(frame, new ControlValues(null, null, null, [null], null, null, null, false) with { InputRoll = 0.5, InputPitch = 0.0 }, []);
+
+    Assert.True(frame.Get(44, 3));
+    Assert.True(frame.Get(48, 7));
+    Assert.False(frame.Get(45, 4));
+  }
+
+  [Fact]
   public void ToeBrakesShareOneBox()
   {
     var frame = new FrameBuffer();

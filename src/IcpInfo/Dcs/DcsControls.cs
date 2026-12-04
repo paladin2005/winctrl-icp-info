@@ -32,11 +32,12 @@ internal static class DcsControls
   public static bool BrakesMove(DcsState state) =>
     state.Params.GetValueOrDefault("leftWheelBrakePedalPos") > 0.01 || state.Params.GetValueOrDefault("rightWheelBrakePedalPos") > 0.01;
 
-  public static ControlValues Read(DcsState state, ControlValues raw, bool twin = false, string family = AircraftProfiles.DefaultFamily, bool brakesMove = true)
+  public static ControlValues Read(DcsState state, ControlValues raw, bool twin = false, string family = AircraftProfiles.DefaultFamily, bool brakesMove = true, IReadOnlySet<string>? reversed = null)
   {
     var profile = Profile(state, twin, family);
     if (profile is { ShortName: null } && !brakesMove) profile = profile with { BrakeLeft = null, BrakeRight = null };
     var values = profile is null ? raw : FromProfile(state, profile, raw);
+    if (profile is { ShortName: null } && reversed is { Count: > 0 }) values = Reverse(values, reversed);
     var parking = AircraftProfiles.ParkingBrake(state.Aircraft, state.Seat);
     var mark = (profile?.AfterburnerDetent ?? new ParamAxis("throttle_AB_detentPos", 0, 1)).Raw(state) is { } published and > 0
       ? published
@@ -45,12 +46,25 @@ internal static class DcsControls
     return values with
     {
       ParkingBrake = parking is not null && state.Args.TryGetValue(parking.Arg, out var value) ? parking.IsOn(value) : null,
-      TrimRoll = AircraftProfiles.Trim.Roll.Read(state),
-      TrimPitch = AircraftProfiles.Trim.Pitch.Read(state),
-      TrimRudder = AircraftProfiles.Trim.Rudder.Read(state),
+      TrimRoll = Trim(AircraftProfiles.Trim.Roll, state),
+      TrimPitch = Trim(AircraftProfiles.Trim.Pitch, state),
+      TrimRudder = Trim(AircraftProfiles.Trim.Rudder, state),
+      InputRoll = profile?.ShowsControllerStick == true ? raw.Roll : null,
+      InputPitch = profile?.ShowsControllerStick == true ? raw.Pitch : null,
       Detents = afterburner is { } detent ? [detent] : [],
     };
   }
+
+  private static double? Trim(CockpitAxis axis, DcsState state) => axis.Raw(state) is { } value && Math.Abs(value) < 0.999 ? axis.Normalize(value) : null;
+
+  private static ControlValues Reverse(ControlValues values, IReadOnlySet<string> reversed) => values with
+  {
+    Roll = reversed.Contains("roll") ? 1 - values.Roll : values.Roll,
+    Pitch = reversed.Contains("pitch") ? 1 - values.Pitch : values.Pitch,
+    Rudder = reversed.Contains("rudder") ? 1 - values.Rudder : values.Rudder,
+    Throttles = reversed.Contains("throttle") ? [.. values.Throttles.Select(t => 1 - t)] : values.Throttles,
+    Collective = reversed.Contains("collective") ? 1 - values.Collective : values.Collective,
+  };
 
   private static ControlValues FromProfile(DcsState state, AircraftProfile profile, ControlValues raw)
   {

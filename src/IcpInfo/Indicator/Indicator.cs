@@ -58,6 +58,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
     var twinSessions = new HashSet<string>(StringComparer.Ordinal);
     var families = new Dictionary<string, string>(StringComparer.Ordinal);
     var brakeSessions = new HashSet<string>(StringComparer.Ordinal);
+    var signs = new SignLearner(Path.Combine(AppContext.BaseDirectory, "IcpInfo.learned.json"));
     long nextProbeRequest = 0;
     var font = DedFont.Load();
     var frame = new FrameBuffer();
@@ -245,7 +246,8 @@ internal sealed class Indicator(SettingsFile settingsFile)
 
             var family = families.GetValueOrDefault(session, AircraftProfiles.DefaultFamily);
             if (DcsControls.BrakesMove(dcs)) brakeSessions.Add(session);
-            var values = DcsControls.Read(dcs, raw, twin, family, brakeSessions.Contains(session));
+            signs.Observe(session, DcsControls.Profile(dcs, twin, family), dcs, role => sources.Raw(controllers, role));
+            var values = DcsControls.Read(dcs, raw, twin, family, brakeSessions.Contains(session), signs.Flipped);
             var usesCockpit = DcsControls.UsesCockpit(dcs, twin, family);
             check.Observe(dcs, DcsControls.Profile(dcs, twin, family), role => sources.Raw(controllers, role));
             recorder?.Add(link!.ProbeValues(), role => sources.Raw(controllers, role));

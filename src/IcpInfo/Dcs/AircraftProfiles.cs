@@ -51,6 +51,8 @@ internal sealed record AircraftProfile(string? ShortName, CockpitAxis? Roll, Coc
 {
   public CockpitAxis? AfterburnerDetent { get; init; }
 
+  public bool ShowsControllerStick { get; init; }
+
   public bool HasCockpitControls => Roll is not null || Pitch is not null;
 
   public IEnumerable<(string Role, CockpitAxis Axis)> Axes()
@@ -95,6 +97,7 @@ internal static class AircraftProfiles
   [
     (Name("^FA-18C"), null, new AircraftProfile("FA-18C", Roll: new ArgAxis(74, -1, 1), Pitch: new ArgAxis(71, -1, 1), Rudder: new ArgAxis(500, -1, 1), Throttles: [new ArgAxis(104, 0.1, 1), new ArgAxis(105, 0.1, 1)], Collective: null, BrakeLeft: new ArgAxis(501, 0, 1), BrakeRight: new ArgAxis(502, 0, 1))),
     (Name("^F-5E"), null, new AircraftProfile("F-5E", Roll: new ArgAxis(71, -1, 1), Pitch: new ArgAxis(74, -0.29, 1) { Center = 0 }, Rudder: new ArgAxis(500, -1, 1), Throttles: [new ArgAxis(104, 0.1, 1), new ArgAxis(105, 0.1, 1)], Collective: null, BrakeLeft: new ArgAxis(501, 0, 1), BrakeRight: new ArgAxis(502, 0, 1))),
+    (Name("^F-4E"), 0, new AircraftProfile("F-4E", Roll: new ArgAxis(1, -1, 1), Pitch: new ArgAxis(2, -1, 1), Rudder: new ArgAxis(54, -1, 1), Throttles: [new ArgAxis(752, 0.2, 1), new ArgAxis(753, 0.2, 1)], Collective: null, BrakeLeft: new ArgAxis(6, 0, 1), BrakeRight: new ArgAxis(7, 0, 1)) { ShowsControllerStick = true }),
     (Name("^Mirage-F1"), null, new AircraftProfile("MIRAGE F1", Roll: StickRoll with { Low = 1, High = -1 }, Pitch: StickPitch with { Low = 1, High = -1 }, Rudder: RudderPedals, Throttles: [LeftThrottle with { Low = 0.1294 }], Collective: null, BrakeLeft: LeftBrakePedal, BrakeRight: RightBrakePedal) { AfterburnerDetent = new ParamAxis("throttle_AB_detentPos", 0, 1) }),
     (Name("^AH-64D"), 0, new AircraftProfile("AH-64D", Roll: new ArgAxis(471, -1, 1), Pitch: new ArgAxis(470, -1, 1), Rudder: new ArgAxis(476, -1, 1), Throttles: [new ArgAxis(398, 0, 1), new ArgAxis(399, 0, 1)], Collective: new ArgAxis(474, 0, 1), BrakeLeft: new ArgAxis(480, 0, 1), BrakeRight: new ArgAxis(481, 0, 1))),
     (Name("^AH-64D"), 1, new AircraftProfile("AH-64D CPG", Roll: new ArgAxis(473, -1, 1), Pitch: new ArgAxis(472, -1, 1), Rudder: new ArgAxis(478, -1, 1), Throttles: [new ArgAxis(628, 0, 1), new ArgAxis(629, 0, 1)], Collective: new ArgAxis(475, 0, 1), BrakeLeft: new ArgAxis(482, 0, 1), BrakeRight: new ArgAxis(483, 0, 1))),
@@ -123,6 +126,7 @@ internal static class AircraftProfiles
     (Name("^FA-18"), 0.77),
     (Name("^F-5E"), 0.8),
     (Name("^F-16C"), 0.775),
+    (Name("^F-4E"), 0.83),
   ];
 
   private static readonly Regex Helicopters = Name("^(UH-1H|Mi-8|Mi-24|Ka-50|AH-64|SA342|CH-47|OH-58|UH-60)");

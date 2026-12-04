@@ -105,6 +105,9 @@ internal sealed class Correlation
   private double _minX = double.MaxValue;
   private double _maxX = double.MinValue;
 
+  public long Count => _count;
+  public double SpreadX => _count == 0 ? 0 : _maxX - _minX;
+
   public void Add(double x, double y)
   {
     _count++;
