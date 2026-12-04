@@ -13,6 +13,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
   private const uint CommandControllers = 3;
   private const uint CommandInstallDcs = 4;
   private const uint CommandDiscover = 5;
+  private const uint CommandRemoveDcs = 6;
   private const uint CommandExit = 9;
   private const uint CommandModeBase = 20;
 
@@ -123,16 +124,20 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
       Append(menu, Native.MfString | (_indicator.ManualPause ? Native.MfChecked : 0), CommandPause, "Pause");
       Append(menu, Native.MfString, CommandSettings, "Open settings");
       Append(menu, Native.MfString, CommandControllers, "Show controllers");
-      switch (DcsExport.Status())
+      var dcs = DcsExport.Status();
+      var telemetryMenu = Native.CreatePopupMenu();
+      if (dcs == DcsExportStatus.NoDcs)
       {
-        case DcsExportStatus.Installed:
-          if (developer) Append(menu, Native.MfString | (_indicator.Discovering ? Native.MfChecked : 0), CommandDiscover, "Discover cockpit controls (this flight)");
-          Append(menu, Native.MfString | Native.MfGrayed | Native.MfChecked, 0, "DCS export installed");
-          break;
-        case DcsExportStatus.NotInstalled:
-          Append(menu, Native.MfString, CommandInstallDcs, "Install DCS export");
-          break;
+        Append(telemetryMenu, Native.MfString | Native.MfGrayed, 0, "DCS not found (no Saved Games\\DCS)");
       }
+      else
+      {
+        Append(telemetryMenu, Native.MfString | (dcs == DcsExportStatus.Installed ? Native.MfGrayed | Native.MfChecked : 0), CommandInstallDcs, dcs == DcsExportStatus.Installed ? "DCS export installed" : "Install DCS export");
+        Append(telemetryMenu, Native.MfString | (DcsExport.CanRemove() ? 0 : Native.MfGrayed), CommandRemoveDcs, "Remove DCS export");
+      }
+
+      AppendSubmenu(menu, telemetryMenu, "DCS telemetry");
+      if (developer && dcs == DcsExportStatus.Installed) Append(menu, Native.MfString | (_indicator.Discovering ? Native.MfChecked : 0), CommandDiscover, "Discover cockpit controls (this flight)");
 
       Append(menu, Native.MfSeparator, 0, null);
       Append(menu, Native.MfString, CommandExit, "Exit");
@@ -168,6 +173,9 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
         break;
       case CommandInstallDcs:
         Log.Write(DcsExport.Install());
+        break;
+      case CommandRemoveDcs:
+        Log.Write(DcsExport.Remove());
         break;
       case CommandDiscover:
         _indicator.ToggleDiscovery();
@@ -206,6 +214,14 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
     fixed (char* label = text)
     {
       Native.AppendMenu(menu, flags, id, label);
+    }
+  }
+
+  private static void AppendSubmenu(nint menu, nint submenu, string text)
+  {
+    fixed (char* label = text)
+    {
+      Native.AppendMenu(menu, Native.MfString | Native.MfPopup, (nuint)submenu, label);
     }
   }
 

@@ -1,4 +1,4 @@
-# ICP Info
+# ICP Info: usage and settings
 
 Shows a DCS Ctrl+Enter-like controls indicator on the DED screen of the WINCTRL ViperAce ICP (WinWing F-16 ICP): stick, rudder, throttle (up to four engines), toe brakes and, if you have one, the collective. In the DCS F-16C_50 it shows the F-16's own DED, as SimAppPro does, so SimAppPro does not need to run. SimAppPro also uses that screen in Falcon BMS.
 
@@ -12,7 +12,7 @@ No window: run `IcpInfo.exe` and it lives in the notification area. Portable: it
 
 In the DCS F-16C_50 the screen shows the cockpit's DED (in the auto and telemetry modes). While SimAppPro runs, ICP Info leaves the F-16's DED to it and pauses. In the aircraft of `pauseInAircraft` (none by default) ICP Info pauses in every mode.
 
-DCS data needs the **DCS export**: tray menu > Install DCS export. It writes `Saved Games\DCS\Scripts\IcpInfo\IcpInfoExport.lua` and adds one line to `Saved Games\DCS\Scripts\Export.lua` (a backup `Export.lua.bak-icpinfo-<date>` is kept first). It works next to SimAppPro, TelemFFB, SimShaker and other export scripts and only talks to ICP Info on this PC (UDP 127.0.0.1, ports 42090 and 42091).
+DCS data needs the **DCS export**: tray menu > DCS telemetry > Install DCS export. It writes `Saved Games\DCS\Scripts\IcpInfo\IcpInfoExport.lua` and adds one line at the end of `Saved Games\DCS\Scripts\Export.lua` (a backup `Export.lua.bak-icpinfo-<date>` is kept first). Nothing else in `Export.lua` changes: not a space, not a line ending, not the encoding. DCS telemetry > Remove DCS export takes out exactly that line (after another backup), deletes the `IcpInfo` folder and the `--dev` dumps (`IcpInfo-cockpit-params*.txt`, `IcpInfo-ded-*.txt` in `Saved Games\DCS\Logs`), so `Export.lua` is byte for byte what it was before; a line someone changed by hand is left alone and the log says so. It works next to SimAppPro, TelemFFB, SimShaker and other export scripts and only talks to ICP Info on this PC (UDP 127.0.0.1, ports 42090 and 42091).
 
 Cockpits known so far: F/A-18C, AH-64D (pilot and CPG seats), UH-1H, P-51D, TF-51D, P-47D and Mirage F1. Any other aircraft that publishes DCS's generic cockpit params gets the stick, rudder, throttle(s), toe brakes and, in helicopters, the collective from them (ICP Info keeps the first family of params that moves in each flight). Only when neither is available does the name get a `*` and the drawing show your controllers; the text side still shows DCS values. A small "x" in the stick box (and a tick on the rudder bar) marks where the stick and pedals are trimmed, when the aircraft publishes it. In the Bf 109 K-4, a short line inside the stick box's right edge shows the stabilizer trim (at mid-height when it is at zero). A small "B" in the lower-left corner of the stick box means the parking brake is set (AH-64D, AV-8B, CH-47F, F/A-18C, Mi-24P, Mi-8, Mirage F1, P-47D, P-51D/TF-51D).
 
@@ -26,7 +26,7 @@ Cockpits known so far: F/A-18C, AH-64D (pilot and CPG seats), UH-1H, P-51D, TF-5
   - **Open settings**: opens `IcpInfo.jsonc`.
   - **Show controllers**: writes `controllers.txt` and opens it: every connected controller with its settings line ready to copy (name, guid, USB id and the axes it already shows), its axes with their current values, and a check of your settings.
   - **Discover cockpit controls (this flight)**: see Modes.
-  - **Install DCS export**: see Modes. Once installed the item shows as "DCS export installed".
+  - **DCS telemetry**: Install DCS export (shows as "DCS export installed" once done) and Remove DCS export; see Modes.
   - **Exit**: clears the screen and closes.
 - The tooltip and the first menu line show the state: showing controls, paused, paused while a listed program runs, ICP not found or settings error.
 - While a program from `pauseWhileRunning` runs (Falcon BMS by default), ICP Info pauses by itself.
@@ -65,6 +65,7 @@ IcpInfo.exe --dev                  the tray app with developer tools: Discover c
                                    in the log, cockpit params and DED dumps in Saved Games\DCS\Logs (off without --dev)
 IcpInfo.exe --list                 the Show controllers report, to the console
 IcpInfo.exe --install-dcs          the same as the menu's Install DCS export
+IcpInfo.exe --remove-dcs           the same as the menu's Remove DCS export
 IcpInfo.exe --test 60              draws for 60 seconds without the tray icon (Ctrl+C stops it); add --discover to discover during it
 IcpInfo.exe --snapshot frame.pbm   one frame from the current positions, as a PBM image
 ```

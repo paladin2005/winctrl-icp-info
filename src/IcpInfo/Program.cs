@@ -19,6 +19,12 @@ internal static class Program
         return 0;
       }
 
+      if (args.Contains("--remove-dcs"))
+      {
+        Console.Out.WriteLine(DcsExport.Remove());
+        return 0;
+      }
+
       if (args.Contains("--install-dcs"))
       {
         Console.Out.WriteLine(DcsExport.Install());

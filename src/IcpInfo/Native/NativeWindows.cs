@@ -23,6 +23,7 @@ internal static unsafe partial class Native
   public const uint MfGrayed = 0x0001;
   public const uint MfChecked = 0x0008;
   public const uint MfSeparator = 0x0800;
+  public const uint MfPopup = 0x0010;
   public const uint TpmRightButton = 0x0002;
   public const uint TpmNoNotify = 0x0080;
   public const uint TpmReturnCmd = 0x0100;

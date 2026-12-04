@@ -19,8 +19,41 @@ public class DcsExportTests
   [Fact]
   public void LineGoesOnItsOwnLine()
   {
-    Assert.Equal("require('telemffb')\n" + DcsExport.ExportLine + "\n", DcsExport.AddLine("require('telemffb')"));
+    Assert.Equal("require('telemffb')\n" + DcsExport.ExportLine, DcsExport.AddLine("require('telemffb')"));
     Assert.Equal(DcsExport.ExportLine + "\n", DcsExport.AddLine(""));
+  }
+
+  [Theory]
+  [InlineData("local wwtlfs=require('lfs')\r\ndofile(wwtlfs.writedir()..'Scripts/wwt/wwtExport.lua')\r\n")]
+  [InlineData("dofile('a.lua')\ndofile('b.lua')\n")]
+  [InlineData("dofile('a.lua')\r\ndofile('b.lua')")]
+  [InlineData("dofile('a.lua')  \n\n\n   ")]
+  [InlineData("")]
+  [InlineData("ï»¿-- café été\r\ndofile('a.lua')\r\n")]
+  public void RemovingGivesBackTheExactFile(string original)
+  {
+    var installed = DcsExport.AddLine(original);
+
+    Assert.StartsWith(original, installed);
+    Assert.Equal(original, DcsExport.RemoveLine(installed));
+  }
+
+  [Fact]
+  public void LinesAddedAfterOursAreKept()
+  {
+    var installed = DcsExport.AddLine("dofile('a.lua')\r\n") + "dofile('simapppro.lua')\r\n";
+
+    Assert.Equal("dofile('a.lua')\r\ndofile('simapppro.lua')\r\n", DcsExport.RemoveLine(installed));
+  }
+
+  [Fact]
+  public void AChangedLineIsNotTouched()
+  {
+    var changed = "dofile('a.lua')\n  " + DcsExport.ExportLine + "\n";
+
+    Assert.True(DcsExport.HasLine(changed));
+    Assert.Null(DcsExport.RemoveLine(changed));
+    Assert.Null(DcsExport.RemoveLine("dofile('a.lua')\n"));
   }
 
   [Fact]
