@@ -145,4 +145,5 @@ internal readonly record struct ControlValues(double? Roll, double? Pitch, doubl
   public double[]? Detents { get; init; }
   public double? InputRoll { get; init; }
   public double? InputPitch { get; init; }
+  public double? StabilizerTrim { get; init; }
 }

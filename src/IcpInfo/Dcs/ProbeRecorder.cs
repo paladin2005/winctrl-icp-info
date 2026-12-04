@@ -8,6 +8,9 @@ internal sealed class ProbeRecorder(string session)
   public static readonly string[] Roles = ["roll", "pitch", "rudder", "throttle", "throttle2", "collective", "brakeLeft", "brakeRight"];
 
   private const int Candidates = 3;
+  private const int OtherCandidates = 12;
+  private const double OtherMinimumRange = 0.05;
+  private const double OtherMaximumR = 0.3;
 
   private readonly Dictionary<int, ArgTrack> _args = [];
   private readonly Dictionary<string, (double Min, double Max)> _controllers = [];
@@ -60,6 +63,21 @@ internal sealed class ProbeRecorder(string session)
       foreach (var (arg, track, r) in best) text.Append(CultureInfo.InvariantCulture, $" arg {arg} r {r:+0.00;-0.00;+0.00} seen {track.Min:0.00} to {track.Max:0.00};");
       yield return text.ToString().TrimEnd(';');
     }
+
+    var others = _args
+      .Where(a => a.Value.Max - a.Value.Min >= OtherMinimumRange && a.Value.Correlations.All(c => c.R is not { } r || Math.Abs(r) < OtherMaximumR))
+      .OrderByDescending(a => a.Value.Max - a.Value.Min)
+      .Take(OtherCandidates)
+      .ToList();
+    if (others.Count == 0)
+    {
+      yield return $"Discover {session} other: no argument moved without following a controller";
+      yield break;
+    }
+
+    var list = new StringBuilder($"Discover {session} other (moved, following no controller):");
+    foreach (var (arg, track) in others) list.Append(CultureInfo.InvariantCulture, $" arg {arg} seen {track.Min:0.00} to {track.Max:0.00};");
+    yield return list.ToString().TrimEnd(';');
   }
 
   private sealed class ArgTrack

@@ -49,6 +49,11 @@ internal sealed record ArgSwitch(int Arg, bool OnWhenHigh = true)
   public bool IsOn(double value) => OnWhenHigh ? value > 0.5 : value < 0.5;
 }
 
+internal sealed record StabilizerScale(CockpitAxis Axis, double Zero)
+{
+  public double? Read(DcsState state) => Axis.Read(state) is { } value ? 0.5 - 0.5 * (value - Zero) / Math.Max(Zero, 1 - Zero) : null;
+}
+
 internal sealed record AircraftProfile(string? ShortName, CockpitAxis? Roll, CockpitAxis? Pitch, CockpitAxis? Rudder, CockpitAxis[] Throttles, CockpitAxis? Collective, CockpitAxis? BrakeLeft, CockpitAxis? BrakeRight)
 {
   public CockpitAxis? AfterburnerDetent { get; init; }
@@ -131,6 +136,11 @@ internal static class AircraftProfiles
     (Name("^F-4E"), 0.6),
   ];
 
+  private static readonly (Regex Name, StabilizerScale Scale)[] StabilizerTrims =
+  [
+    (Name("^Bf-109K-4"), new(new ArgAxis(162, -1, 1), 36.0 / 43)),
+  ];
+
   private static readonly Regex Helicopters = Name("^(UH-1H|Mi-8|Mi-24|Ka-50|AH-64|SA342|CH-47|OH-58|UH-60)");
   private static readonly Regex[] MetricAircraft = [Name("^MiG-"), Name("^Su-"), Name("^Ka-"), Name("^Mi-"), Name("^Yak-"), Name("^L-39"), Name("^J-11"), Name("^Bf-109"), Name("^FW-190"), Name("^I-16"), Name("^An-"), Name("^Il-"), Name("^Tu-")];
   private static readonly Regex[] MphAircraft = [Name("^P-51"), Name("^TF-51"), Name("^P-47"), Name("^Spitfire"), Name("^Mosquito")];
@@ -167,6 +177,17 @@ internal static class AircraftProfiles
 
   public static ArgSwitch? ParkingBrake(string? aircraft, int seat) => First(ParkingBrakes, aircraft, seat);
 
+  public static StabilizerScale? StabilizerTrim(string? aircraft)
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return null;
+    foreach (var (name, scale) in StabilizerTrims)
+    {
+      if (name.IsMatch(aircraft)) return scale;
+    }
+
+    return null;
+  }
+
   public static double? AfterburnerMark(string? aircraft)
   {
     if (string.IsNullOrWhiteSpace(aircraft)) return null;
@@ -183,6 +204,7 @@ internal static class AircraftProfiles
     var args = new List<int>();
     if (Find(aircraft, seat) is { } profile) args.AddRange(profile.Axes().Select(a => a.Axis).OfType<ArgAxis>().Select(a => a.Arg));
     if (ParkingBrake(aircraft, seat) is { } parking) args.Add(parking.Arg);
+    if (StabilizerTrim(aircraft)?.Axis is ArgAxis stabilizer) args.Add(stabilizer.Arg);
     return [.. args.Distinct()];
   }
 
@@ -197,6 +219,7 @@ internal static class AircraftProfiles
 
     names.AddRange(GenericFamilies(twin: true).SelectMany(f => f.Profile.Axes()).Select(a => a.Axis).OfType<ParamAxis>().Select(a => a.Name));
     names.Add("throttle_AB_detentPos");
+    if (StabilizerTrim(aircraft)?.Axis is ParamAxis stabilizer) names.Add(stabilizer.Name);
     names.AddRange([HeliCollective.Name, RightEngineRpm]);
     names.AddRange(new[] { Trim.Roll, Trim.Pitch, Trim.Rudder }.OfType<ParamAxis>().Select(a => a.Name));
     return [.. names.Distinct()];

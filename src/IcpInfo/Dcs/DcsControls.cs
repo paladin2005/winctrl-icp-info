@@ -51,6 +51,7 @@ internal static class DcsControls
       TrimRudder = Trim(AircraftProfiles.Trim.Rudder, state),
       InputRoll = profile?.ShowsControllerStick == true ? raw.Roll : null,
       InputPitch = profile?.ShowsControllerStick == true ? raw.Pitch : null,
+      StabilizerTrim = AircraftProfiles.StabilizerTrim(state.Aircraft)?.Read(state),
       Detents = afterburner is { } detent ? [detent] : [],
     };
   }

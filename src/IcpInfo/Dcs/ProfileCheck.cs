@@ -25,6 +25,7 @@ internal sealed class ProfileCheck
     Range("stick trim X (FFB neutral)", AircraftProfiles.Trim.Roll.Raw(state));
     Range("stick trim Y (FFB neutral)", AircraftProfiles.Trim.Pitch.Raw(state));
     Range("pedal trim (FFB neutral)", AircraftProfiles.Trim.Rudder.Raw(state));
+    if (AircraftProfiles.StabilizerTrim(state.Aircraft) is { } stabilizer) Range($"stabilizer trim {stabilizer.Axis.Label}", stabilizer.Axis.Raw(state));
 
     if (profile is null) return;
     TrackAxes(profile.Axes(), "", state, controller);

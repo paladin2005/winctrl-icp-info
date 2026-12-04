@@ -127,6 +127,19 @@ public class DrawingTests
   }
 
   [Fact]
+  public void StabilizerTrimIsATickOnTheRightEdgeOfTheStickBox()
+  {
+    var frame = new FrameBuffer();
+
+    new ControlsLayout(new AppSettings(), Font).Draw(frame, new ControlValues(null, null, null, [null], null, null, null, false) with { StabilizerTrim = 0.75 }, []);
+
+    Assert.True(frame.Get(70, 40));
+    Assert.True(frame.Get(73, 40));
+    Assert.False(frame.Get(69, 40));
+    Assert.False(frame.Get(73, 39));
+  }
+
+  [Fact]
   public void ToeBrakesShareOneBox()
   {
     var frame = new FrameBuffer();

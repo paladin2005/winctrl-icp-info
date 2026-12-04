@@ -279,6 +279,21 @@ public class TelemetryTests
     Assert.Null(DcsControls.Read(hornet, raw).InputRoll);
   }
 
+  [Theory]
+  [InlineData("0.6744", 0.5)]
+  [InlineData("-1.0000", 1.0)]
+  [InlineData("1.0000", 0.4028)]
+  public void Bf109ShowsItsStabilizerTrimFromTheCentre(string arg, double expected)
+  {
+    var k4 = DcsState.Parse("icpinfo 1" + (char)10 + "aircraft Bf-109K-4" + (char)10 + "args 162:" + arg)!;
+    var hornet = DcsState.Parse("icpinfo 1" + (char)10 + "aircraft FA-18C_hornet" + (char)10 + "args 162:" + arg)!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    Assert.Equal(expected, DcsControls.Read(k4, raw).StabilizerTrim!.Value, 3);
+    Assert.Null(DcsControls.Read(hornet, raw).StabilizerTrim);
+    Assert.Contains(162, AircraftProfiles.Args("Bf-109K-4", 0));
+  }
+
   [Fact]
   public void ParamsAreParsedAndRequested()
   {
@@ -314,6 +329,10 @@ public class TelemetryTests
 
     Assert.StartsWith("Discover Mirage-F1EE seat 0 roll: arg 12 r -1.00 seen -1.00 to 1.00", line);
     Assert.DoesNotContain("arg 301", line);
+    var others = recorder.Report().Single(l => l.Contains(" other "));
+    Assert.Contains("arg 300", others);
+    Assert.DoesNotContain("arg 12 ", others);
+    Assert.DoesNotContain("arg 301", others);
   }
 
   [Fact]

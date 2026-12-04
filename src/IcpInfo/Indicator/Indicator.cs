@@ -80,6 +80,7 @@ internal sealed class Indicator(SettingsFile settingsFile)
     long nextControllerTry = 0;
     long nextProcessCheck = 0;
     long nextArgsRequest = 0;
+    string? requested = null;
     long nextTelemetryText = 0;
     long lastSent = 0;
 
@@ -228,10 +229,12 @@ internal sealed class Indicator(SettingsFile settingsFile)
           {
             var wantedArgs = AircraftProfiles.Args(aircraft, dcs!.Seat);
             var wantedParams = AircraftProfiles.Params(aircraft, dcs.Seat);
-            if (link is not null && now >= nextArgsRequest && (!wantedArgs.All(dcs.Args.ContainsKey) || dcs.Params.Count == 0))
+            var request = $"{aircraft} {dcs.Seat}: {string.Join(' ', wantedArgs)} | {string.Join(' ', wantedParams)}";
+            if (link is not null && now >= nextArgsRequest && (request != requested || !wantedArgs.All(dcs.Args.ContainsKey) || dcs.Params.Count == 0))
             {
               if (wantedArgs.Count > 0) link.RequestArgs(wantedArgs);
               link.RequestParams(wantedParams);
+              requested = request;
               nextArgsRequest = now + SecondTicks;
             }
 

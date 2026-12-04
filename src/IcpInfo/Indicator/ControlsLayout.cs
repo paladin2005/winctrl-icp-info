@@ -53,6 +53,7 @@ internal sealed class ControlsLayout(AppSettings settings, DedFont font)
     Stick(frame, boxX, values.Roll, values.Pitch);
     StickTrim(frame, boxX, values.TrimRoll, values.TrimPitch);
     ControllerStick(frame, boxX, values.InputRoll, values.InputPitch);
+    StabilizerTrimMark(frame, boxX, values.StabilizerTrim);
     if (values.ParkingBrake == true) ParkingBrakeMark(frame, boxX + 2, BoxSize - 7);
     Rudder(frame, boxX, values.Rudder);
     RudderTrim(frame, boxX, values.TrimRudder);
@@ -127,6 +128,14 @@ internal sealed class ControlsLayout(AppSettings settings, DedFont font)
     var markerX = x + center + (int)Math.Round((r * 2 - 1) * travel);
     var markerY = center + (int)Math.Round((p * 2 - 1) * travel);
     frame.Rectangle(markerX - 2, markerY - 2, 5, 5);
+  }
+
+  private static void StabilizerTrimMark(FrameBuffer frame, int x, double? trim)
+  {
+    if (trim is not { } value) return;
+    var center = BoxSize / 2;
+    var y = center + (int)Math.Round((value * 2 - 1) * (center - 5));
+    frame.HorizontalLine(x + BoxSize - 5, y, 4);
   }
 
   private static void RudderTrim(FrameBuffer frame, int x, double? rudder)
