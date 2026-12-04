@@ -31,6 +31,12 @@ internal static class Program
         return 0;
       }
 
+      if (Array.IndexOf(args, "--samples") is var samples and >= 0 && samples + 1 < args.Length)
+      {
+        Snapshot.WriteSamples(args[samples + 1]);
+        return 0;
+      }
+
       if (Array.IndexOf(args, "--snapshot") is var snapshot and >= 0 && snapshot + 1 < args.Length)
       {
         settingsFile.EnsureExists();

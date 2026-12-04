@@ -8,10 +8,10 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   private static readonly long RetryTicks = Stopwatch.Frequency * 3;
   private static readonly long KeepAliveTicks = Stopwatch.Frequency * 2;
   private static readonly TimeSpan PausedWait = TimeSpan.FromMilliseconds(250);
-  private static readonly string[] NoAxesScreen = ["NO AXES SET UP YET", "TRAY ICON MENU:", "SHOW CONTROLLERS, THEN", "OPEN SETTINGS"];
-  private static readonly string[] WaitingLines = ["WAITING", "FOR DCS"];
-  private static readonly string[] WaitingWithoutAxesLines = ["WAITING", "FOR DCS", "", "CONTROLLERS", "ARE OPTIONAL"];
-  private static readonly string[] WaitingDedLines = ["WAITING FOR THE DED"];
+  internal static readonly string[] NoAxesScreen = ["NO AXES SET UP YET", "TRAY ICON MENU:", "SHOW CONTROLLERS, THEN", "OPEN SETTINGS"];
+  internal static readonly string[] WaitingLines = ["WAITING", "FOR DCS"];
+  internal static readonly string[] WaitingWithoutAxesLines = ["WAITING", "FOR DCS", "", "CONTROLLERS", "ARE OPTIONAL"];
+  internal static readonly string[] WaitingDedLines = ["WAITING FOR THE DED"];
   private const string SimAppPro = "SimAppPro.exe";
 
   private readonly AutoResetEvent _wake = new(false);
@@ -121,7 +121,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
             else
             {
               layout = null;
-              settingsError = ["SETTINGS ERROR", result.Line is { } line ? $"LINE {line}" : "", result.Error ?? ""];
+              settingsError = SettingsErrorScreen(result);
               Log.Write($"Settings error{(result.Line is { } l ? $" on line {l}" : "")}: {result.Error}");
             }
           }
@@ -368,6 +368,8 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
       return false;
     }
   }
+
+  internal static string[] SettingsErrorScreen(SettingsResult result) => ["SETTINGS ERROR", result.Line is { } line ? $"LINE {line}" : "", result.Error ?? ""];
 
   private static bool IsRunning(string executable)
   {

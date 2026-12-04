@@ -11,7 +11,7 @@ Tray-only Windows tool that draws on the DED screen of the user's WINCTRL ViperA
 
 - Don't ask permission for read operations (Read, Grep, Glob, ls, cat, find); explore freely while planning.
 - Create, modify and delete files in this project without asking for confirmation.
-- **Remote:** `origin` = https://github.com/paladin2005/winctrl-icp-info.git (added 2026-12-04), a **public** repository. Nothing has been pushed yet: first the user and Claude review together what goes public (files, history, notices). Push only when the user asks for it in their message, and only what was agreed. Until then nothing from this project goes to any public site.
+- **Remote:** `origin` = https://github.com/paladin2005/winctrl-icp-info.git, a **public** repository. First push 2026-12-04, the full history with this file included (user's choice). Push only when the user asks for it in their message. Everything committed becomes public: never commit secrets, the user's `dist` files or anything personal beyond what is already here.
 - **Verify against the code, not against this file.** If a claim here contradicts the source, the source wins; then fix this file.
 - Record new or changed design decisions in "Design decisions" and new facts about the hardware, SimAppPro or the simulators in "Verified facts". Usage and settings for the user are in `docs/usage.md`; keep it in step. `README.md` is reserved for the public GitHub page (not written yet).
 - Facts about DCS input (diff files, `JOY_*` axis names, device ids, the user's bindings) are already in My Controllers: `C:\Workspace\My Controllers\docs\simulators.md` (section 8) and `docs\bindings.md`. Read them there (read-only) instead of finding them out again.
@@ -51,6 +51,8 @@ dotnet run --project src/IcpInfo -- --dev                                 # the 
 dotnet run --project src/IcpInfo -- --list                                # the Show controllers report, to the console
 dotnet run --project src/IcpInfo -- --test 60                             # draws for 60 s without the tray, Ctrl+C stops it
 dotnet run --project src/IcpInfo -- --snapshot frame.pbm                  # one frame as a PBM image, to check a layout without the ICP
+dotnet run --project src/IcpInfo -- --samples <folder>                    # the documentation frames (sample data, real drawing code) as PBM files
+python tools/render-samples.py <folder> docs/images                       # those frames as PNG images that look like the ICP's dot-matrix screen
 ```
 
 - Without arguments the exe runs in the tray. The user's copy is `dist\IcpInfo.exe` with `dist\IcpInfo.jsonc` (their settings: never overwrite it; republish only replaces the exe). When a settings format change needs their file rewritten, compare the whole file with the version Claude last wrote and carry over every value the user changed (on 2026-12-03 a migration lost their `throttleDetents: [ 75 ]` because only the controller lines were checked).
@@ -59,6 +61,7 @@ dotnet run --project src/IcpInfo -- --snapshot frame.pbm                  # one 
 - No Visual Studio on this machine: everything builds with the `dotnet` CLI (.NET SDK 10).
 - Native AOT needs the MSVC linker (Visual Studio Build Tools, "Desktop development with C++"), which is not installed.
 - Resolve file paths from `AppContext.BaseDirectory`, never from the working directory.
+- `docs/images` (user's request 2026-12-04, for the public README): 12 PNG images of what the ICP shows (controllers mode, DCS telemetry in the FA-18C, AH-64D, F-4E and Bf 109 K-4, four F-16C DED pages taken from the user's flight dump, three messages), drawn by the app's own code from the sample data in `Snapshot.WriteSamples` and rendered by `tools/render-samples.py` (4x scale, 3 px dots, DCS's DED green 121,255,19, faint off dots and a slight glow). Regenerate them with the two commands above after any drawing change.
 - In this Git Bash, a `\\` inside a heredoc or a `perl -e` reaches the program as `\` (`\a` became a bell in CLAUDE.md on 2026-12-04): for text with backslashes, use the Edit tool or a script file written with the Write tool.
 
 ## Design decisions (from the user, keep them unless the user changes them)
