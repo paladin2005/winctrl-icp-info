@@ -173,7 +173,7 @@ public class TelemetryTests
     Assert.Empty(DcsControls.Read(unknown, raw).Detents!);
     Assert.Equal(0.7778, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single(), 4);
     Assert.Null(raw.Detents);
-    Assert.Equal(0.7875, DcsControls.Read(DcsState.Parse("icpinfo 1" + (char)10 + "aircraft F-4E-45MC")!, raw).Detents!.Single(), 4);
+    Assert.Equal(0.83, DcsControls.Read(DcsState.Parse("icpinfo 1" + (char)10 + "aircraft F-4E-45MC")!, raw).Detents!.Single(), 4);
     Assert.Contains("throttle_AB_detentPos", AircraftProfiles.Params("Mirage-F1CE", 0));
   }
 
@@ -229,6 +229,19 @@ public class TelemetryTests
   }
 
   [Theory]
+  [InlineData(0.2, 0)]
+  [InlineData(0.4, 0.415)]
+  [InlineData(0.6, 0.83)]
+  [InlineData(0.8, 0.915)]
+  [InlineData(1.0, 1)]
+  public void F4ThrottleReachesTheAfterburnerMarkAtItsMilitaryGate(double arg, double expected)
+  {
+    var throttle = (ArgAxis)AircraftProfiles.Find("F-4E-45MC", 0)!.Throttles[0];
+
+    Assert.Equal(expected, throttle.Normalize(arg), 4);
+  }
+
+  [Theory]
   [InlineData(-0.29, 0)]
   [InlineData(-0.145, 0.25)]
   [InlineData(0, 0.5)]
@@ -236,7 +249,7 @@ public class TelemetryTests
   [InlineData(1, 1)]
   public void AsymmetricStickTravelMapsEachSideToItsEnd(double arg, double expected)
   {
-    Assert.Equal(expected, new ArgAxis(74, -0.29, 1) { Center = 0 }.Normalize(arg), 4);
+    Assert.Equal(expected, new ArgAxis(74, -0.29, 1) { Knee = (0, 0.5) }.Normalize(arg), 4);
   }
 
   [Fact]
