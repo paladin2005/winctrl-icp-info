@@ -18,6 +18,15 @@ internal sealed class SignLearner(string? storePath = null)
 
   private static readonly string[] Roles = ["roll", "pitch", "rudder", "throttle", "collective"];
 
+  private static readonly Dictionary<string, string[]> KnownSigns = new(StringComparer.Ordinal)
+  {
+    ["FW-190A8"] = ["pitch", "roll"],
+    ["FW-190D9"] = ["pitch", "roll"],
+    ["Mi-24P"] = ["pitch", "roll"],
+    ["Mi-8MT"] = ["pitch", "roll"],
+    ["Bf-109K-4"] = ["pitch", "roll"],
+  };
+
   private readonly Dictionary<string, Correlation> _correlations = [];
   private readonly HashSet<string> _decided = [];
   private readonly HashSet<string> _flipped = [];
@@ -36,7 +45,8 @@ internal sealed class SignLearner(string? storePath = null)
       _correlations.Clear();
       _decided.Clear();
       _flipped.Clear();
-      if (_aircraft is not null && Store().TryGetValue(_aircraft, out var known))
+      IEnumerable<string>? known = _aircraft is null ? null : Store().TryGetValue(_aircraft, out var stored) ? stored : KnownSigns.GetValueOrDefault(_aircraft);
+      if (known is not null)
       {
         foreach (var role in known) _flipped.Add(role);
         _decided.UnionWith(Roles);

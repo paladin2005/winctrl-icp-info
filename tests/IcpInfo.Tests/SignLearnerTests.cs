@@ -14,8 +14,8 @@ public class SignLearnerTests
     {
       physical = i % 20 / 19.0;
       var normed = (-(physical * 2 - 1)).ToString("0.0000", CultureInfo.InvariantCulture);
-      state = DcsState.Parse($"icpinfo 1\naircraft FW-190A8\nparams BASE_SENSOR_STICK_ROLL_NORMED:{normed} BASE_SENSOR_STICK_PITCH_NORMED:0.0000")!;
-      learner.Observe("FW-190A8 seat 0", DcsControls.Profile(state, false), state, role => role == "roll" ? physical : null);
+      state = DcsState.Parse($"icpinfo 1\naircraft Test-Module-2\nparams BASE_SENSOR_STICK_ROLL_NORMED:{normed} BASE_SENSOR_STICK_PITCH_NORMED:0.0000")!;
+      learner.Observe("Test-Module-2 seat 0", DcsControls.Profile(state, false), state, role => role == "roll" ? physical : null);
     }
 
     var values = DcsControls.Read(state!, new ControlValues(null, null, null, [null], null, null, null, false), reversed: learner.Flipped);
@@ -23,6 +23,18 @@ public class SignLearnerTests
     Assert.Contains("roll", learner.Flipped);
     Assert.DoesNotContain("pitch", learner.Flipped);
     Assert.Equal(physical, values.Roll!.Value, 3);
+  }
+
+  [Fact]
+  public void KnownModulesStartReversedWithoutAStore()
+  {
+    var learner = new SignLearner();
+    var state = DcsState.Parse("icpinfo 1\naircraft Mi-24P\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.0000")!;
+
+    learner.Observe("Mi-24P seat 0", DcsControls.Profile(state, false), state, _ => null);
+
+    Assert.Contains("roll", learner.Flipped);
+    Assert.Contains("pitch", learner.Flipped);
   }
 
   [Fact]
@@ -48,8 +60,8 @@ public class SignLearnerTests
     {
       var physical = i % 20 / 19.0;
       var normed = (-(physical * 2 - 1)).ToString("0.0000", CultureInfo.InvariantCulture);
-      var state = DcsState.Parse($"icpinfo 1\naircraft FW-190A8\nparams BASE_SENSOR_STICK_ROLL_NORMED:{normed}")!;
-      learner.Observe("FW-190A8 seat 0", DcsControls.Profile(state, false), state, role => role == "roll" ? physical : null);
+      var state = DcsState.Parse($"icpinfo 1\naircraft Test-Module-2\nparams BASE_SENSOR_STICK_ROLL_NORMED:{normed}")!;
+      learner.Observe("Test-Module-2 seat 0", DcsControls.Profile(state, false), state, role => role == "roll" ? physical : null);
     }
 
     var next = DcsState.Parse("icpinfo 1\naircraft P-47D-30\nargs 51:0.0000")!;
@@ -69,16 +81,16 @@ public class SignLearnerTests
       {
         var physical = i % 20 / 19.0;
         var normed = (-(physical * 2 - 1)).ToString("0.0000", CultureInfo.InvariantCulture);
-        var state = DcsState.Parse($"icpinfo 1\naircraft FW-190D9\nparams BASE_SENSOR_STICK_ROLL_NORMED:{normed}")!;
-        first.Observe("FW-190D9 seat 0", DcsControls.Profile(state, false), state, role => role == "roll" ? physical : null);
+        var state = DcsState.Parse($"icpinfo 1\naircraft Test-Module-3\nparams BASE_SENSOR_STICK_ROLL_NORMED:{normed}")!;
+        first.Observe("Test-Module-3 seat 0", DcsControls.Profile(state, false), state, role => role == "roll" ? physical : null);
       }
 
       var next = new SignLearner(store);
-      var start = DcsState.Parse("icpinfo 1\naircraft FW-190D9\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.0000")!;
-      next.Observe("FW-190D9 seat 0", DcsControls.Profile(start, false), start, _ => null);
+      var start = DcsState.Parse("icpinfo 1\naircraft Test-Module-3\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.0000")!;
+      next.Observe("Test-Module-3 seat 0", DcsControls.Profile(start, false), start, _ => null);
 
       Assert.Contains("roll", next.Flipped);
-      Assert.Contains("FW-190D9", File.ReadAllText(store));
+      Assert.Contains("Test-Module-3", File.ReadAllText(store));
     }
     finally
     {

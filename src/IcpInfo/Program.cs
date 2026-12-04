@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 
 namespace IcpInfo;
 
@@ -59,6 +60,7 @@ internal static class Program
       }
 
       Log.Init(Path.Combine(folder, "IcpInfo.log"));
+      Log.Write($"ICP Info {Version}");
       settingsFile.EnsureExists();
       DcsExport.UpdateScriptIfInstalled();
 
@@ -94,6 +96,8 @@ internal static class Program
       return 1;
     }
   }
+
+  public static string Version { get; } = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
 
   private static int? Option(string[] args, string name)
   {

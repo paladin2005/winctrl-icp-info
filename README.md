@@ -1,0 +1,336 @@
+# ICP Info
+
+A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP). It uses the ICP's DED screen in every aircraft, not only in the F-16:
+
+- In any DCS aircraft it shows a controls indicator like DCS's own Ctrl+Enter box (stick, rudder, throttles, collective, toe brakes) plus some flight data (speed, altitude, heading, G and more).
+- In the DCS F-16C it shows the real cockpit DED, so SimAppPro does not need to run.
+- Outside DCS it shows where your own controllers are.
+
+![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
+
+No window, no installer, no service and no startup entry. You run one exe, it sits in the notification area, and everything is set in one settings file. It uses about 16 MB of RAM, about half a percent of one CPU core, and no GPU.
+
+> ICP Info is a free community tool. It is not made by or affiliated with WinWing or Eagle Dynamics.
+
+## Contents
+
+- [What it shows](#what-it-shows)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [The tray menu](#the-tray-menu)
+- [Modes](#modes)
+- [DCS telemetry](#dcs-telemetry)
+- [The F-16C DED](#the-f-16c-ded)
+- [Aircraft](#aircraft)
+- [Settings](#settings)
+- [Command line](#command-line)
+- [Files it writes](#files-it-writes)
+- [Troubleshooting](#troubleshooting)
+- [Building from source](#building-from-source)
+- [How it works](#how-it-works)
+- [License and credits](#license-and-credits)
+
+## What it shows
+
+### Your controllers
+
+![Controllers mode](docs/images/controllers.png)
+
+From left to right:
+
+| Part | What it is |
+|---|---|
+| Throttle bar | Your throttle. With two to four engines the bar is split in lanes, left to right. The small notches are your hardware detents (set in the settings). |
+| Collective bar | The thin bar, only if you set a collective axis. |
+| Stick box | A cross where your stick is. The dotted lines are the centre. |
+| Rudder bar | Under the stick box. |
+| Toe brakes | One box with two lanes, left and right brake. |
+| Text | `PIT` and `ROL` (stick, -1 to +1), `RUD` (rudder), `THR` (throttle in percent; `71/66` when two levers are apart, `68-72` with three or four), `BRK` (left and right brake in percent). |
+
+This mode shows the raw position Windows reports, before any DCS curve or dead zone.
+
+### DCS telemetry
+
+While you fly, the same drawing shows what DCS applies in the cockpit: the stick, rudder, throttles, collective and brakes of the aircraft itself, curves and trim included. The text side shows the aircraft's name and up to four values that you choose.
+
+| | |
+|---|---|
+| ![AH-64D](docs/images/dcs-ah64d.png) | **AH-64D in a hover.** Collective bar, two engine levers, left toe brake pressed. The small "x" in the stick box is where the stick is trimmed, and the tick on the rudder bar is the pedal trim. The "B" in the lower left corner means the parking brake is set. |
+| ![F-4E](docs/images/dcs-f4e.png) | **F-4E.** The cross is the cockpit stick, which follows your input with some lag, as in DCS's own box. The small square is your own stick. The throttle notch is the military gate, where the afterburner starts. |
+| ![Bf 109 K-4](docs/images/dcs-bf109k4.png) | **Bf 109 K-4.** Speed in km/h and altitude in meters, as in the real aircraft. The short line on the right edge of the stick box is the stabilizer trim: at mid height when it is at zero, short travel up, long travel down, like DCS's "trim stab" scale. |
+
+In jets with an afterburner the throttle notch is where the afterburner starts, as DCS's Ctrl+Enter box shows it (see the F/A-18C picture at the top).
+
+### The F-16C DED
+
+| | |
+|---|---|
+| ![CNI page](docs/images/f16-ded-cni.png) | ![COM1 page](docs/images/f16-ded-com1.png) |
+| ![LIST page](docs/images/f16-ded-list.png) | ![CRUS TOS page](docs/images/f16-ded-crus.png) |
+
+In the DCS F-16C the screen shows the cockpit DED itself, with highlighted (inverse) fields and the data entry asterisks, as SimAppPro does. More in [The F-16C DED](#the-f-16c-ded).
+
+### Messages
+
+| | |
+|---|---|
+| ![Waiting for DCS](docs/images/message-waiting-for-dcs.png) | **Waiting for DCS.** No mission is running. Without controllers set up, it also reminds you that they are optional for DCS. |
+| ![No axes set up](docs/images/message-no-axes.png) | **No axes set up yet.** The controllers mode needs at least one axis in the settings. |
+| ![Settings error](docs/images/message-settings-error.png) | **Settings error.** Shows the line and the problem. Fix the file and save; it reloads by itself. |
+
+These pictures are made with the app's own drawing code, so they are the same pixels the ICP gets.
+
+## Requirements
+
+- Windows 10 or 11, 64-bit.
+- A WinWing ViperAce ICP (USB id `4098:BF06`). Another ICP revision may work if it uses the same protocol, see the `icpUsb` setting.
+- The [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64). The plain ".NET Runtime" is enough; the Desktop Runtime also works.
+- For telemetry: DCS World. For the controllers mode: any DirectInput game controllers.
+
+## Getting started
+
+1. Download the zip from the [Releases](https://github.com/paladin2005/winctrl-icp-info/releases) page (or build it, see [Building from source](#building-from-source)) and unzip it in any folder you like, for example `C:\Tools\ICP Info`. The folder must be writable, because the settings file goes next to the exe. Windows SmartScreen may warn the first time, because the exe is not signed.
+2. Run `IcpInfo.exe`. An icon appears in the notification area (it may be hidden under the arrow). ICP Info finds the ICP by itself and creates `IcpInfo.jsonc` next to the exe.
+3. For DCS: tray icon > **DCS telemetry** > **Install DCS export**, then start a mission. That is all: in an aircraft the ICP shows the cockpit, and in the F-16C it shows the DED.
+4. Optional, for the controllers mode (or to fill in what an aircraft does not publish): tray icon > **Show controllers**. It opens a text file with one line per connected controller, ready to copy. Then **Open settings**, paste the lines in `controllers`, and say which axis shows what. See [Controllers](#controllers).
+
+To start it with Windows, put a shortcut to `IcpInfo.exe` in your Startup folder (`Win+R`, `shell:startup`). ICP Info never does this by itself.
+
+## The tray menu
+
+Right-click (or left-click) the tray icon:
+
+| Item | What it does |
+|---|---|
+| `ICP Info 0.1.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
+| **Auto (DCS data when flying)** | Mode: DCS data while you fly, your controllers the rest of the time. The default. |
+| **Controllers** | Mode: always your controllers. |
+| **Telemetry (DCS data)** | Mode: always DCS data, "WAITING FOR DCS" without a mission. |
+| **Pause** | Blanks the screen and leaves it alone until you untick it. |
+| **Open settings** | Opens `IcpInfo.jsonc` in your editor for `.jsonc` files, or in Notepad. |
+| **Show controllers** | Writes `controllers.txt` and opens it: every connected controller with its settings line, its axes with their current values, and a check of your settings. |
+| **DCS telemetry** > **Install DCS export** | Installs the DCS export (see [DCS telemetry](#dcs-telemetry)). Shows as "DCS export installed" once done. |
+| **DCS telemetry** > **Remove DCS export** | Removes it again, leaving `Export.lua` as it was before. |
+| **Exit** | Blanks the screen and closes ICP Info. |
+
+The mode you pick is saved in the settings file. Controllers and the ICP can be plugged in or switched on at any time: ICP Info looks for missing ones every 3 seconds.
+
+## Modes
+
+- **Auto** (default): DCS data while you fly an aircraft in DCS, your controllers the rest of the time. Without any controller set up, it just waits for DCS.
+- **Controllers**: always your controllers, even in DCS.
+- **Telemetry**: always DCS data. Without a mission the screen says "WAITING FOR DCS".
+
+ICP Info also pauses by itself (blank screen):
+
+- while a program from `pauseWhileRunning` runs (Falcon BMS by default, where SimAppPro drives the DED),
+- in the DCS F-16C while SimAppPro runs, so the two never fight over the screen,
+- in the DCS aircraft listed in `pauseInAircraft` (none by default).
+
+## DCS telemetry
+
+DCS data needs a small export script. **DCS telemetry > Install DCS export** does two things:
+
+1. It writes `Saved Games\DCS\Scripts\IcpInfo\IcpInfoExport.lua`.
+2. It adds this one line at the end of `Saved Games\DCS\Scripts\Export.lua` (creating the file if there is none):
+
+   ```lua
+   pcall(function() local IcpInfoLfs = require('lfs'); dofile(IcpInfoLfs.writedir() .. 'Scripts/IcpInfo/IcpInfoExport.lua'); end)
+   ```
+
+Nothing else in `Export.lua` changes: not a space, not a line ending, not the encoding. This matters, because some tools (SimAppPro is one) add their own line again, duplicated, as soon as its bytes change. A backup `Export.lua.bak-icpinfo-<date>` is made before every change.
+
+**Remove DCS export** takes out exactly the bytes Install added, so `Export.lua` is back byte for byte. It also deletes the `IcpInfo` folder and the diagnostic dumps described in [Files it writes](#files-it-writes). If someone edited our line by hand, it is left alone and the log says so.
+
+Notes:
+
+- The export works next to other export scripts (tested with SimAppPro, TelemFFB and SimShaker). It keeps their `LuaExportStart`, `LuaExportAfterNextFrame` and `LuaExportStop` running.
+- DCS loads export scripts when a mission starts. After installing, start a new mission (no need to restart DCS).
+- When you update ICP Info, it updates `IcpInfoExport.lua` by itself at the next start.
+- It only talks to ICP Info on your own PC: UDP on 127.0.0.1, ports 42090 and 42091. Nothing goes to the network.
+- It only reads your own aircraft. It has been tested in single player; a multiplayer server can limit what export scripts may read.
+
+### The telemetry text
+
+The first line is the aircraft's name. A `*` after it means ICP Info does not know that cockpit yet, so the drawing shows your controllers instead (the text is still DCS data). Then up to four values from this list:
+
+| Key | Shows | Key | Shows |
+|---|---|---|---|
+| `ias` | Indicated airspeed | `hdg` | Magnetic heading |
+| `tas` | True airspeed | `g` | G load |
+| `gs` | Ground speed | `aoa` | Angle of attack, degrees |
+| `mach` | Mach number | `fuel` | Fuel |
+| `alt` | Altitude above sea level | `rpm` | Engine RPM, percent (both engines when there are two) |
+| `agl` | Height above the ground | `gear` | Landing gear |
+| `ralt` | Radar altimeter | `flaps` | Flaps, percent |
+| `vs` | Vertical speed | `time` | Mission time |
+
+The default is `ias`, `alt`, `hdg` and `g`. The text is refreshed 4 times per second by default, because the DED leaves a slight ghost when text changes fast.
+
+## The F-16C DED
+
+In the DCS F-16C the ICP shows the cockpit DED, in the auto and telemetry modes. It is read from DCS with the DCS export, so install that first.
+
+- **With SimAppPro closed**, ICP Info draws the DED. SimAppPro is then only needed for firmware updates of your WinWing devices. The ICP's button backlight does not need SimAppPro.
+- **With SimAppPro running**, ICP Info pauses in the F-16C and leaves the DED to SimAppPro. When the mission ends, ICP Info takes the screen back.
+
+ICP Info places every DED field with the layout from the F-16C module's own page scripts, read from your DCS installation. So when a DCS update moves a field, the ICP follows without an ICP Info update. The pages tested in flight so far are CNI, COM1, COM2, IFF, CRUS, LIST, MISC and HMCS. If a page looks wrong, please report it (see [Troubleshooting](#troubleshooting)).
+
+Falcon BMS: SimAppPro still draws the DED there, and ICP Info pauses while `Falcon BMS.exe` runs. Drawing the BMS DED is planned.
+
+## Aircraft
+
+Some aircraft have their own profile in ICP Info (which cockpit animation drives the stick, the throttles and so on). Most others publish DCS's generic cockpit values, which ICP Info reads by itself. These aircraft have been flown with ICP Info:
+
+| Aircraft | Source | Extras drawn |
+|---|---|---|
+| F/A-18C | Own profile | Afterburner notch, parking brake "B" |
+| F-16C | DED | The cockpit DED instead of the controls drawing |
+| F-4E (pilot seat) | Own profile | Afterburner notch at the military gate, your stick as a second marker |
+| F-5E | Own profile | Afterburner notch |
+| Mirage F1 (EE, CE, BE) | Own profile | Afterburner notch, parking brake "B", trim "x" |
+| A-10A, F-15C | Generic values | Toe brakes from your own pedals (these aircraft do not publish them) |
+| AH-64D (pilot and CP/G) | Own profile | Collective, parking brake "B", trim "x" |
+| UH-1H | Own profile | Collective |
+| Mi-24P | Generic values | Collective, parking brake "B", trim "x" |
+| Mi-8MTV2 | Generic values | Collective, parking brake "B" |
+| P-51D, TF-51D, P-47D | Own profiles | Parking brake "B" |
+| Fw 190 A-8, Fw 190 D-9 | Generic values | |
+| Bf 109 K-4 | Generic values | Stabilizer trim |
+
+Some modules publish their generic values with the stick reversed. The ones in the table (Fw 190, Mi-24P, Mi-8MTV2, Bf 109 K-4) are already known. For other modules ICP Info learns it during a flight by comparing DCS with your own controllers, and remembers it for the next flights in `IcpInfo.learned.json`.
+
+The trim "x" and the pedal trim tick come from DCS's force feedback centre, so they show in every aircraft that publishes it, sometimes even where DCS's own box does not draw them (the Mi-24P, for example).
+
+## Settings
+
+`IcpInfo.jsonc` sits next to the exe. It is JSON with comments, and every key is explained inside it. Changes apply as soon as you save the file. A mistake shows on the ICP with its line number (and in `IcpInfo.log`) until you fix it and save again.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `mode` | `"auto"` | `auto`, `controllers` or `telemetry`, see [Modes](#modes). The tray menu changes it too. |
+| `refreshRate` | `20` | Most screen updates per second, 1 to 30. The screen is only sent when something changed. One update takes about 28 ms on the USB cable. |
+| `icpUsb` | `"4098:BF06"` | The ICP's USB id. Change it only if ICP Info does not find your ICP: **Show controllers** lists the ICP with its id. Saving a new id takes effect at once. |
+| `pauseWhileRunning` | `[ "Falcon BMS.exe" ]` | While one of these programs runs, the screen is left alone. |
+| `pauseInAircraft` | `[ ]` | DCS aircraft names (as DCS names them, for example `"F-14B"`) in which the screen stays blank. The F-16C needs no entry. |
+| `controllers` | `[ ]` | Your controllers and their axes, see below. |
+| `throttleDetents` | `[ ]` | Notches on the throttle bar in the controllers drawing, in percent, for example `[ 75 ]`. |
+| `telemetry.lines` | `[ "ias", "alt", "hdg", "g" ]` | Up to 4 values for the text side, see [The telemetry text](#the-telemetry-text). |
+| `telemetry.textRate` | `4` | Text updates per second, 1 to 20. Slower is easier to read on the DED. |
+| `telemetry.units` | all `"auto"` | `speed`: `kt`, `kmh`, `mph`. `altitude`: `ft`, `m`. `verticalSpeed`: `fpm`, `mps`. `fuel`: `lb`, `kg`. `auto` uses the aircraft's own units: km/h and meters in Soviet and Russian aircraft and the German WWII fighters, mph in the P-51, P-47, Spitfire and Mosquito, knots and feet in the rest. |
+
+### Controllers
+
+Each controller is one entry with its own axes:
+
+```jsonc
+"controllers": [
+  { "name": "VPforce Rhino FFB Joystick", "guid": "2C384580-DFC6-11F1-8001-444553540000", "usb": "FFFF:2055",
+    "axes": { "roll": "JOY_X", "pitch": "JOY_Y" } },
+  { "name": "S-TECS MODERN THROTTLE STANDARD", "guid": "FA34DCB0-E006-11F1-8008-444553540000", "usb": "231D:012D",
+    "axes": { "throttle": "JOY_Y", "throttle2": "JOY_X" } },
+  { "name": "WINCTRL Orion Combat Rudder Pedals Metal", "guid": "FA34DCB0-E006-11F1-8007-444553540000", "usb": "4098:BEF0",
+    "axes": { "rudder": "JOY_RZ", "brakeLeft": "JOY_RY", "brakeRight": "JOY_RX" } }
+],
+```
+
+- `name` is only for you to read. It is never shown on the ICP.
+- `guid` is the controller's DirectInput instance id, the same one DCS uses in its input file names. **Show controllers** gives you the whole line, so you never type it.
+- `usb` is the controller's USB id. Windows sometimes gives a controller a new guid (another USB port or hub, a Windows reinstall). Then ICP Info uses the only connected controller with the same USB id, and **Show controllers** tells you the new guid to write.
+- `axes` says what each axis shows, as `"indicator": "axis"`:
+  - Indicators: `roll`, `pitch`, `rudder`, `throttle`, `throttle2`, `throttle3`, `throttle4`, `collective`, `brakeLeft`, `brakeRight`.
+  - Axes, with DCS names: `JOY_X`, `JOY_Y`, `JOY_Z`, `JOY_RX`, `JOY_RY`, `JOY_RZ`, `JOY_SLIDER1`, `JOY_SLIDER2`.
+  - A minus in front inverts an axis: `"throttle": "-JOY_Z"`.
+  - Each indicator can be on one axis only. An indicator without an axis stays empty. Without `collective` there is no collective bar.
+  - `throttle2` to `throttle4` are more engines. They share the throttle bar, left to right.
+
+To find which axis a control is: hold it at one end, choose **Show controllers** again, and see which value under "Axes now" went to 0% or 100%.
+
+Controllers are optional for DCS. In an aircraft the drawing comes from DCS, and your controllers only fill in what the aircraft does not publish (the toe brakes of the Flaming Cliffs aircraft, for example), teach ICP Info the reversed axes of some modules, and draw the F-4E's second marker.
+
+## Command line
+
+Without arguments `IcpInfo.exe` runs in the tray. The options are mostly for testing:
+
+| Command | What it does |
+|---|---|
+| `IcpInfo.exe --dev` | The tray app with developer tools: a **Discover cockpit controls (this flight)** item in the menu, extra lines in the log, and diagnostic dumps in `Saved Games\DCS\Logs`. Without `--dev` none of this is written. |
+| `IcpInfo.exe --list` | The **Show controllers** report, to the console. |
+| `IcpInfo.exe --install-dcs` | The same as **Install DCS export**. |
+| `IcpInfo.exe --remove-dcs` | The same as **Remove DCS export**. |
+| `IcpInfo.exe --test 60` | Draws for 60 seconds without the tray icon, with the log in the console. Ctrl+C stops it. Add `--dev` for the diagnostics, and `--discover` to discover cockpit controls during it. |
+| `IcpInfo.exe --snapshot frame.pbm` | One frame of your controllers, as a PBM image. |
+| `IcpInfo.exe --samples <folder>` | The frames of the pictures in this page, as PBM images (`tools/render-samples.py` turns them into PNG). |
+
+**Discover cockpit controls** is how a new aircraft gets a profile: start ICP Info with `--dev`, tick the item, fly, and move every control to both ends, one at a time. When the flight ends, `IcpInfo.log` lists which cockpit animations followed each of your controllers, and the ones that moved without following any.
+
+## Files it writes
+
+Next to `IcpInfo.exe`:
+
+| File | What it is |
+|---|---|
+| `IcpInfo.jsonc` | Your settings. |
+| `IcpInfo.log` | The log. It starts new at every start and stops growing at 256 KB. |
+| `IcpInfo.learned.json` | The reversed axes learned per aircraft. Managed by ICP Info. |
+| `controllers.txt` | The last **Show controllers** report. |
+
+In `Saved Games\DCS`, only after **Install DCS export**:
+
+| File | What it is |
+|---|---|
+| `Scripts\IcpInfo\IcpInfoExport.lua` | The export script. |
+| One line in `Scripts\Export.lua` | Loads the export script. |
+| `Scripts\Export.lua.bak-icpinfo-<date>` | Backups made before each change to `Export.lua`. |
+| `Logs\IcpInfo-cockpit-params-<aircraft>.txt`, `Logs\IcpInfo-ded-<aircraft>.txt` | Diagnostic dumps, only with `--dev`. |
+
+ICP Info writes nothing else: no registry keys, no services, no scheduled tasks, no startup entries, no updates.
+
+## Troubleshooting
+
+**The tray says "ICP not found".** Check that the ICP is plugged in. If it is, open **Show controllers**: the ICP is listed there with its USB id. If that id is not `4098:BF06`, write it in `icpUsb` and save.
+
+**The screen is blank in the F-16C.** SimAppPro is running, so ICP Info leaves the DED to it. Close SimAppPro (also from its tray icon) and ICP Info takes over within a few seconds.
+
+**"WAITING FOR THE DED" in the F-16C.** The export script DCS loaded is older than ICP Info. Restart the mission.
+
+**Nothing from DCS.** Check that **DCS telemetry** shows "DCS export installed", then start a new mission. The ports 42090 and 42091 on 127.0.0.1 must be free.
+
+**An axis moves the wrong way.** In the controllers mode, put a minus in front of the axis in the settings. In telemetry, fly a little: ICP Info learns reversed generic values by itself after some stick movement (your controllers must be set up for that).
+
+**Slight ghosting on the DED.** That is the display itself. A lower `telemetry.textRate` makes the text easier to read.
+
+**Reporting a problem.** Please open an [issue](https://github.com/paladin2005/winctrl-icp-info/issues). For an aircraft that looks wrong: exit ICP Info, start it with `IcpInfo.exe --dev`, fly that aircraft for a minute and move every control, end the mission, and attach `IcpInfo.log` (next to the exe; its first line is the version) and the `IcpInfo-*.txt` files from `Saved Games\DCS\Logs`.
+
+## Building from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). No Visual Studio needed.
+
+```
+dotnet build IcpInfo.slnx
+tests/IcpInfo.Tests/bin/Debug/net10.0-windows/win-x64/IcpInfo.Tests.exe
+dotnet publish src/IcpInfo -c Release -o dist
+```
+
+`dist\IcpInfo.exe` is a single file of about 1.3 MB. From the source you can also run `dotnet run --project src/IcpInfo -- --test 60`.
+
+The app icon comes from `tools/make-icon.py` and the pictures in this page from `tools/render-samples.py` (both Python with Pillow).
+
+## How it works
+
+- **The ICP.** The DED is a 200 x 65 monochrome bitmap. ICP Info finds the ICP through Windows Raw Input and writes HID output reports straight to it: a full frame is 28 reports and takes about 28 ms. Frames are drawn in a 1,625 byte buffer and only sent when something changed. The protocol and the DED font come from DedSharp.
+- **Controllers.** DirectInput, polled at the refresh rate, with the same axis names DCS uses.
+- **DCS.** The export script sends a small text packet every 50 ms to ICP Info on 127.0.0.1. ICP Info tells the script which cockpit animations and cockpit values to read for the current aircraft, so the aircraft profiles live in the app and fixing one never needs a DCS file changed.
+- **The F-16C DED.** The script reads the DED text from DCS (`list_indication`) and places every field with the layout it builds from the F-16C module's own DED page scripts in your DCS folder.
+- **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
+
+## License and credits
+
+ICP Info is free software under the [MIT License](LICENSE): use it, change it and share it as you like.
+
+- The ICP display protocol and the DED font come from [DedSharp](https://github.com/broosa/DedSharp) by Byron Roosa (MIT).
+- Controller input uses [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) by Amer Koleci (MIT).
+
+Their license texts are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+WinWing, WINCTRL and ViperAce are trademarks of their owners. DCS World is a trademark of Eagle Dynamics. Falcon BMS is made by Benchmark Sims. ICP Info is not affiliated with any of them.

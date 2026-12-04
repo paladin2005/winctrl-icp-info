@@ -112,7 +112,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
     var menu = Native.CreatePopupMenu();
     try
     {
-      Append(menu, Native.MfString | Native.MfGrayed, 0, $"ICP Info: {_indicator.Status}");
+      Append(menu, Native.MfString | Native.MfGrayed, 0, $"ICP Info {Program.Version}: {_indicator.Status}");
       Append(menu, Native.MfSeparator, 0, null);
       for (var i = 0; i < AppSettings.Modes.Length; i++)
       {
