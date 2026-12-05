@@ -33,6 +33,7 @@ internal static class PtoProtocol
     foreach (var lamp in lamps)
     {
       if (!args.TryGetValue(lamp.Arg, out var value)) continue;
+      if (lamp.Inverted) value = 1 - value;
       values[lamp.Led] = lamp.Kind == LampKind.Dimmer
         ? (byte)Math.Round(Math.Clamp(value, 0, 1) * 255)
         : value >= lamp.Threshold ? (byte)1 : (byte)0;

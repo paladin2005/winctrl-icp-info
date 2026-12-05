@@ -52,7 +52,7 @@ internal enum LampKind
   Dimmer,
 }
 
-internal sealed record PanelLamp(int Led, int Arg, LampKind Kind = LampKind.Indicator, double Threshold = 0.5);
+internal sealed record PanelLamp(int Led, int Arg, LampKind Kind = LampKind.Indicator, double Threshold = 0.5, bool Inverted = false);
 
 internal sealed record ArgSwitch(int Arg, bool OnWhenHigh = true)
 {
@@ -184,6 +184,11 @@ internal static class AircraftProfiles
   private static readonly (Regex Name, PanelLamp[] Lamps)[] PanelLampSources =
   [
     (Name("^FA-18C"), HornetPanelLamps),
+    (Name("^F-16C"), [new(PtoProtocol.GearHandleLight, 369, LampKind.Dimmer), new(4, 117), new(12, 350), new(15, 351), new(14, 352), new(17, 645)]),
+    (Name("^A-10C"), [new(PtoProtocol.GearHandleLight, 737, LampKind.Dimmer), new(4, 404), new(12, 659), new(15, 660), new(14, 661)]),
+    (Name("^AV8BNA"), [new(PtoProtocol.GearHandleLight, 446, LampKind.Dimmer), new(4, 196), new(12, 463), new(15, 465), new(14, 467)]),
+    (Name("^JF-17"), [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
+    (Name("^M-2000C"), [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
   ];
 
   private static readonly (Regex Name, double Position)[] AfterburnerMarks =

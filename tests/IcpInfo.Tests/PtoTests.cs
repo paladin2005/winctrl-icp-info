@@ -20,7 +20,49 @@ public class PtoTests
     Assert.Equal(PtoProtocol.MirroredLeds.Order(), Hornet.Select(l => l.Led).Order());
     Assert.DoesNotContain(Hornet, l => l.Led is 0 or 2 or 3);
     Assert.Equal(LampKind.Dimmer, Hornet.Single(l => l.Led == PtoProtocol.GearHandleLight).Kind);
-    Assert.Null(AircraftProfiles.PanelLamps("F-16C_50"));
+    Assert.Null(AircraftProfiles.PanelLamps("F-14B"));
+  }
+
+  [Theory]
+  [InlineData("F-16C_50", 369)]
+  [InlineData("A-10C", 737)]
+  [InlineData("A-10C_2", 737)]
+  [InlineData("AV8BNA", 446)]
+  [InlineData("JF-17", 107)]
+  [InlineData("M-2000C", 405)]
+  public void OtherAircraftLightTheGearHandle(string aircraft, int arg)
+  {
+    var lamp = Assert.Single(AircraftProfiles.PanelLamps(aircraft)!, l => l.Led == PtoProtocol.GearHandleLight);
+
+    Assert.Equal(arg, lamp.Arg);
+    Assert.Equal(LampKind.Dimmer, lamp.Kind);
+    Assert.Null(AircraftProfiles.PanelLamps("A-10A"));
+  }
+
+  [Theory]
+  [InlineData("F-16C_50", 117, 350, 351, 352, 645)]
+  [InlineData("A-10C_2", 404, 659, 660, 661, 0)]
+  [InlineData("AV8BNA", 196, 463, 465, 467, 0)]
+  public void SomeAircraftAlsoLightTheirCautionGearAndHook(string aircraft, int caution, int nose, int left, int right, int hook)
+  {
+    var lamps = AircraftProfiles.PanelLamps(aircraft)!.ToDictionary(l => l.Led, l => l.Arg);
+
+    Assert.Equal(caution, lamps[4]);
+    Assert.Equal(nose, lamps[12]);
+    Assert.Equal(left, lamps[15]);
+    Assert.Equal(right, lamps[14]);
+    Assert.Equal(hook, lamps.GetValueOrDefault(17));
+    Assert.Equal(hook == 0 ? 5 : 6, lamps.Count);
+  }
+
+  [Fact]
+  public void TheMirage2000GearHandleLightIsInverted()
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("M-2000C")!, new Dictionary<int, double> { [405] = 0 }, values);
+
+    Assert.Equal(255, values[PtoProtocol.GearHandleLight]);
   }
 
   [Fact]

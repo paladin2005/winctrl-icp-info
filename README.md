@@ -6,7 +6,7 @@ A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP)
 - In the DCS F-16C it shows the real cockpit DED, so SimAppPro does not need to run.
 - Outside DCS it shows where your own controllers are.
 - If you also have a WinWing CarrierAce UFC, in the DCS F/A-18C it shows the cockpit UFC on it (scratchpad, options and comm channels), also without SimAppPro.
-- If you have a WinWing CarrierAce PTO 2, in the DCS F/A-18C its lamps follow the cockpit (master caution, jettison stations, gear, flaps, hook), also without SimAppPro.
+- If you have a WinWing CarrierAce PTO 2, in the DCS F/A-18C its lamps follow the cockpit (master caution, jettison stations, gear, flaps, hook), and in some other aircraft its gear lights too, also without SimAppPro.
 
 ![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
 
@@ -24,7 +24,7 @@ No window, no installer, no service and no startup entry. You run one exe, it si
 - [DCS telemetry](#dcs-telemetry)
 - [The F-16C DED](#the-f-16c-ded)
 - [The F/A-18C UFC](#the-fa-18c-ufc)
-- [The F/A-18C PTO 2 lamps](#the-fa-18c-pto-2-lamps)
+- [The PTO 2 lamps](#the-pto-2-lamps)
 - [Aircraft](#aircraft)
   - [Aircraft not tested yet](#aircraft-not-tested-yet) (how you can help)
 - [Settings](#settings)
@@ -110,7 +110,7 @@ Right-click (or left-click) the tray icon:
 |---|---|
 | `ICP Info 0.1.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
 | `UFC: ...` | Only when a UFC is connected: `FA-18C` while it shows the UFC, `Waiting for the F/A-18C`, `Paused` or `Left to SimAppPro`. |
-| `PTO2: ...` | The same for the PTO 2 lamps, only when a PTO 2 is connected. |
+| `PTO2: ...` | The same for the PTO 2 lamps, only when a PTO 2 is connected: the aircraft while it drives the lamps, `No lamps in the ...` in an aircraft without them, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | **Auto (DCS data when flying)** | Mode: DCS data while you fly, your controllers the rest of the time. The default. |
 | **Controllers** | Mode: always your controllers. |
 | **Telemetry (DCS data)** | Mode: always DCS data, "WAITING FOR DCS" without a mission. |
@@ -198,7 +198,7 @@ The UFC has segment displays, not a screen, so it shows only what its segments c
 
 I have flown it in the F/A-18C with my UFC + HUD and it matches the cockpit. It is still new: if something looks different from the cockpit, please report it (see [Troubleshooting](#troubleshooting)).
 
-## The F/A-18C PTO 2 lamps
+## The PTO 2 lamps
 
 With a WinWing CarrierAce PTO 2 connected, in the DCS F/A-18C its lamps follow the cockpit lamps, the same ones SimAppPro drives:
 
@@ -212,7 +212,18 @@ With a WinWing CarrierAce PTO 2 connected, in the DCS F/A-18C its lamps follow t
 | Gear handle | The light in the landing gear handle |
 | JETT | On while the instrument panel lights are on (the INST PNL knob), as SimAppPro does |
 
-It reads the cockpit lamps with the DCS export, so install that first. Like the UFC, it works in every mode, leaves the PTO 2 alone while SimAppPro runs, and turns the lamps off outside the F/A-18C, when you pause ICP Info and when you exit it.
+Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
+
+| Aircraft | PTO 2 lamps |
+|---|---|
+| F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK |
+| A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) |
+| AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels). The main gear has no lamp on the PTO 2. |
+| JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
+
+SimAppPro lights only the gear handle in these aircraft. The master caution, the green gear lights and the F-16C hook are an ICP Info extra. I have flown the F-16C, the A-10C II and the AV-8B with them: the master caution (blinking too), the gear handle, the green gear lights and the F-16C hook follow the cockpit. If one looks wrong, please report it.
+
+It reads the cockpit lamps with the DCS export, so install that first. Like the UFC, it works in every mode, leaves the PTO 2 alone while SimAppPro runs, and turns the lamps off in other aircraft, when you pause ICP Info and when you exit it.
 
 ICP Info only switches the lamps on and off. It never changes the PTO 2's brightness settings (the panel backlight and the lamp brightness you set in SimAppPro, which the PTO 2 keeps), and it saves nothing in the panel.
 
@@ -351,7 +362,7 @@ ICP Info writes nothing else: no registry keys, no services, no scheduled tasks,
 
 **"WAITING FOR THE DED" in the F-16C, or `rEAdY` on the UFC in the F/A-18C.** The export script DCS loaded is older than ICP Info. Restart the mission. If the UFC stays blank, check the tray menu: without a `UFC: ...` line ICP Info did not find it (see `ufcUsb`), and `Left to SimAppPro` means SimAppPro is running. The UFC's display brightness is the one saved in the UFC by SimAppPro: if it was set to zero there, the segments stay dark.
 
-**The PTO 2 lamps stay dark in the F/A-18C.** Restart the mission first (an older export script does not send the lamps). Then check the tray menu: without a `PTO2: ...` line ICP Info did not find it (see `pto2Usb`), and `Left to SimAppPro` means SimAppPro is running. The lamp brightness is the one saved in the PTO 2 by SimAppPro: if it was set to zero there, no lamp lights.
+**The PTO 2 lamps stay dark in the F/A-18C (or in the other aircraft above).** Restart the mission first (an older export script does not send the lamps). Then check the tray menu: without a `PTO2: ...` line ICP Info did not find it (see `pto2Usb`), and `Left to SimAppPro` means SimAppPro is running. The lamp brightness is the one saved in the PTO 2 by SimAppPro: if it was set to zero there, no lamp lights.
 
 **Nothing from DCS.** Check that **DCS telemetry** shows "DCS export installed", then start a new mission. The ports 42090 and 42091 on 127.0.0.1 must be free.
 
@@ -381,7 +392,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 - **Controllers.** DirectInput, polled at the refresh rate, with the same axis names DCS uses.
 - **DCS.** The export script sends a small text packet every 50 ms to ICP Info on 127.0.0.1. ICP Info tells the script which cockpit animations and cockpit values to read for the current aircraft, so the aircraft profiles live in the app and fixing one never needs a DCS file changed.
 - **The F-16C DED.** The script reads the DED text from DCS (`list_indication`) and places every field with the layout it builds from the F-16C module's own DED page scripts in your DCS folder.
-- **The F/A-18C PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
+- **The PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
 - **The F/A-18C UFC.** The script reads the UFC's fields from DCS (`list_indication`, field by field). ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
 - **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
 

@@ -53,7 +53,8 @@ internal sealed class PtoMirror(DcsLink? link) : IDisposable
       : paused ? "Paused"
       : simAppProRunning ? "Left to SimAppPro"
       : shows ? AircraftProfiles.ShortName(dcs!.Aircraft!, dcs.Seat)
-      : "Waiting for the F/A-18C";
+      : dcs?.Aircraft is { } aircraft ? $"No lamps in the {AircraftProfiles.ShortName(aircraft, dcs.Seat)}"
+      : "Waiting for DCS";
 
     _leftToSimAppPro = simAppProRunning;
     if (_panel is null) return;
