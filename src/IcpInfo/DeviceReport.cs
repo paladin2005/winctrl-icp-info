@@ -82,6 +82,18 @@ internal static class DeviceReport
       text.AppendLine(CultureInfo.InvariantCulture, $"ICP: NOT CONNECTED (USB {usb})");
       text.AppendLine("  If your ICP is in the list above with another USB id, write that id in \"icpUsb\" in IcpInfo.jsonc.");
     }
+
+    var ufcUsb = (settings ?? new AppSettings()).Ufc;
+    var ufc = HidCollections.Find(ufcUsb.VendorId, ufcUsb.ProductId);
+    if (ufc.Any(c => c.OutputReportLength == UfcProtocol.ReportLength))
+    {
+      text.AppendLine(CultureInfo.InvariantCulture, $"UFC: connected (USB {ufcUsb})");
+    }
+    else
+    {
+      text.AppendLine(CultureInfo.InvariantCulture, $"UFC: not connected (USB {ufcUsb}), it is optional");
+      text.AppendLine("  If your UFC is in the list above with another USB id, write that id in \"ufcUsb\" in IcpInfo.jsonc.");
+    }
     return text.ToString();
   }
 

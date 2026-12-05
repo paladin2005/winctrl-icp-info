@@ -135,6 +135,25 @@ internal static class AircraftProfiles
     (Name("^F-16C"), new(6, "F-16C")),
   ];
 
+  private static readonly UfcSource HornetUfc = new(6,
+  [
+    new("UFC_ScratchPadString1Display", UfcFill.Whole, [0]),
+    new("UFC_ScratchPadString2Display", UfcFill.Whole, [1]),
+    new("UFC_ScratchPadNumberDisplay", UfcFill.Right, [2, 3, 4, 5, 6, 7, 8]),
+    .. Enumerable.Range(0, 5).SelectMany(i => new UfcField[]
+    {
+      new($"UFC_OptionCueing{i + 1}", UfcFill.Whole, [9 + i * 5]),
+      new($"UFC_OptionDisplay{i + 1}", UfcFill.Left, [10 + i * 5, 11 + i * 5, 12 + i * 5, 13 + i * 5]),
+    }),
+    new("UFC_Comm1Display", UfcFill.Pair, [34]),
+    new("UFC_Comm2Display", UfcFill.Pair, [35]),
+  ]);
+
+  private static readonly (Regex Name, UfcSource Source)[] UfcSources =
+  [
+    (Name("^FA-18C"), HornetUfc),
+  ];
+
   private static readonly (Regex Name, double Position)[] AfterburnerMarks =
   [
     (Name("^FA-18"), 0.77),
@@ -199,6 +218,17 @@ internal static class AircraftProfiles
   {
     if (string.IsNullOrWhiteSpace(aircraft)) return null;
     foreach (var (name, source) in DedSources)
+    {
+      if (name.IsMatch(aircraft)) return source;
+    }
+
+    return null;
+  }
+
+  public static UfcSource? Ufc(string? aircraft)
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return null;
+    foreach (var (name, source) in UfcSources)
     {
       if (name.IsMatch(aircraft)) return source;
     }

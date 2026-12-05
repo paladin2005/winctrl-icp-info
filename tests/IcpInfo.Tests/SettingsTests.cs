@@ -87,6 +87,14 @@ public class SettingsTests
     Assert.Equal("icpUsb must look like 4098:BF06", SettingsFile.Parse("""{ "icpUsb": "ICP" }""").Error);
   }
 
+  [Fact]
+  public void TheUfcUsbIdCanBeChanged()
+  {
+    Assert.Equal(new UsbId(0x4098, 0xBEDE), Parse("{ }").Ufc);
+    Assert.Equal(new UsbId(0x4098, 0xBED0), Parse("""{ "ufcUsb": "4098:bed0" }""").Ufc);
+    Assert.Equal("ufcUsb must look like 4098:BEDE", SettingsFile.Parse("""{ "ufcUsb": "UFC" }""").Error);
+  }
+
   private static AppSettings Parse(string json)
   {
     var result = SettingsFile.Parse(json);

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace IcpInfo;
 
@@ -33,6 +34,22 @@ internal static unsafe class HidCollections
     }
 
     return result;
+  }
+
+  public static bool Write(SafeFileHandle handle, ReadOnlySpan<byte> report, out int error)
+  {
+    uint written = 0;
+    fixed (byte* data = report)
+    {
+      if (Native.WriteFile(handle, data, (uint)report.Length, &written, 0) != 0 && written == report.Length)
+      {
+        error = 0;
+        return true;
+      }
+    }
+
+    error = Marshal.GetLastPInvokeError();
+    return false;
   }
 
   private static string? ReadPath(nint device)

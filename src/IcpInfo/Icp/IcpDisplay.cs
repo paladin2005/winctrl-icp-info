@@ -4,7 +4,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace IcpInfo;
 
-internal sealed unsafe class IcpDisplay : IDisposable
+internal sealed class IcpDisplay : IDisposable
 {
   private readonly SafeFileHandle _handle;
   private readonly Thread _writer;
@@ -59,7 +59,7 @@ internal sealed unsafe class IcpDisplay : IDisposable
 
     Span<byte> init = stackalloc byte[IcpProtocol.ReportLength];
     IcpProtocol.BuildInitReport(init);
-    if (!Write(handle, init, out var error))
+    if (!HidCollections.Write(handle, init, out var error))
     {
       message = $"The ICP refused the init report (Windows error {error})";
       handle.Dispose();
@@ -124,7 +124,7 @@ internal sealed unsafe class IcpDisplay : IDisposable
       var start = Stopwatch.GetTimestamp();
       for (var i = 0; i < count; i++)
       {
-        if (Write(_handle, reports.AsSpan(i * IcpProtocol.ReportLength, IcpProtocol.ReportLength), out var error)) continue;
+        if (HidCollections.Write(_handle, reports.AsSpan(i * IcpProtocol.ReportLength, IcpProtocol.ReportLength), out var error)) continue;
         Error = $"Writing to the ICP failed (Windows error {error})";
         Failed = true;
         _idle.Set();
@@ -141,21 +141,5 @@ internal sealed unsafe class IcpDisplay : IDisposable
         if (!_hasPending) _idle.Set();
       }
     }
-  }
-
-  private static bool Write(SafeFileHandle handle, ReadOnlySpan<byte> report, out int error)
-  {
-    uint written = 0;
-    fixed (byte* data = report)
-    {
-      if (Native.WriteFile(handle, data, (uint)report.Length, &written, 0) != 0 && written == report.Length)
-      {
-        error = 0;
-        return true;
-      }
-    }
-
-    error = Marshal.GetLastPInvokeError();
-    return false;
   }
 }

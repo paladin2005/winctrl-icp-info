@@ -27,12 +27,15 @@ local lastError
 local ded
 local dedLayouts = {}
 local dedDump
+local ufc
+local ufcDump
 local dumps = false
 
 local DED_ROWS = 5
 local DED_COLUMNS = 24
 local DED_SEPARATOR = '-----------------------------------------'
 local DED_DUMP_LIMIT = 400
+local UFC_DUMP_LIMIT = 400
 
 local upstreamStart = LuaExportStart
 local upstreamAfterNextFrame = LuaExportAfterNextFrame
@@ -262,6 +265,39 @@ local function dedLines(aircraft, lines)
   for _, line in ipairs(ded.lines) do lines[#lines + 1] = line end
 end
 
+local function dumpUfc(aircraft, text, lines)
+  if not ufcDump then
+    local name = tostring(aircraft):gsub('[^%w%-_]', '_')
+    ufcDump = { path = lfs.writedir() .. 'Logs/IcpInfo-ufc-' .. name .. '.txt', count = 0, texts = {} }
+    local file = io.open(ufcDump.path, 'w')
+    if file then file:close() end
+  end
+  if ufcDump.count >= UFC_DUMP_LIMIT or ufcDump.texts[text] then return end
+  ufcDump.texts[text] = true
+  ufcDump.count = ufcDump.count + 1
+  local file = io.open(ufcDump.path, 'a')
+  if not file then return end
+  file:write('==== ', ufcDump.count, '\n')
+  for _, line in ipairs(lines) do file:write('[', line, ']\n') end
+  file:write(text, '\n')
+  file:close()
+end
+
+local function ufcLines(aircraft, lines)
+  if not ufc then return end
+  local succeeded, text = pcall(list_indication, ufc.indicator)
+  if not succeeded or type(text) ~= 'string' then return end
+  if text ~= ufc.text then
+    ufc.text = text
+    ufc.lines = { 'ufc' }
+    for _, item in ipairs(readIndication(text)) do
+      if item.value and item.value ~= '' and not item.value:find('[\r\n]') then ufc.lines[#ufc.lines + 1] = 'ufc ' .. item.name .. ' ' .. item.value end
+    end
+    if dumps then dumpUfc(aircraft, text, ufc.lines) end
+  end
+  for _, line in ipairs(ufc.lines) do lines[#lines + 1] = line end
+end
+
 local function readCommands(aircraft)
   if not receiver then return end
   while true do
@@ -283,6 +319,12 @@ local function readCommands(aircraft)
       if not ded or ded.indicator ~= tonumber(indicator) or ded.module ~= module then ded = { indicator = tonumber(indicator), module = module } end
     elseif data:match('^ded%s+off') then
       ded = nil
+    end
+    local ufcIndicator = data:match('^ufc%s+(%d+)')
+    if ufcIndicator then
+      if not ufc or ufc.indicator ~= tonumber(ufcIndicator) then ufc = { indicator = tonumber(ufcIndicator) } end
+    elseif data:match('^ufc%s+off') then
+      ufc = nil
     end
     if data:match('^dumps%s+on') then dumps = true end
     local from, to = data:match('^probe%s+(%d+)%s+(%d+)')
@@ -390,6 +432,7 @@ local function state(self)
 
   readParams(lines)
   dedLines(self.Name, lines)
+  ufcLines(self.Name, lines)
   local device = GetDevice and GetDevice(0)
   probe(device, lines)
   if #args > 0 and device then
@@ -431,6 +474,8 @@ function LuaExportStart()
   savedParamsFor = nil
   ded = nil
   dedDump = nil
+  ufc = nil
+  ufcDump = nil
   dumps = false
   nextSendAt = 0
   log.write('ICPINFO', log.INFO, 'ICP Info export started; get_param_handle ' .. (type(get_param_handle) == 'function' and 'available' or 'not available'))

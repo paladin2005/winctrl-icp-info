@@ -19,11 +19,14 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   private volatile bool _discover;
   private volatile bool _reload;
   private volatile string _status = "Starting";
+  private volatile string? _ufcStatus;
   private volatile string _mode = "auto";
 
   public event Action? StatusChanged;
 
   public string Status => _status;
+
+  public string? UfcStatus => _ufcStatus;
 
   public string Mode => _mode;
 
@@ -56,6 +59,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     using var controllers = new Controllers();
     using var link = DcsLink.TryOpen(out var linkMessage);
     Log.Write(linkMessage);
+    using var ufc = new UfcMirror(link);
     var check = developer ? new ProfileCheck() : null;
     ProbeRecorder? recorder = null;
     var twinSessions = new HashSet<string>(StringComparer.Ordinal);
@@ -172,6 +176,8 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
         var showsDed = dedSource is not null && !simAppProRunning && _mode != "controllers";
         var paused = _manualPause || processPause is not null || aircraftPause || dedPause;
         var shortName = aircraft is null ? null : AircraftProfiles.ShortName(aircraft, dcs!.Seat);
+        ufc.Update(now, settings?.Ufc ?? new AppSettings().Ufc, dcs, _manualPause || processPause is not null || aircraftPause, simAppProRunning);
+        SetUfcStatus(ufc.Status);
 
         var probing = _discover && telemetry && !paused && aircraft is not null && link is not null;
         if (recorder is not null && (!probing || recorder.Session != $"{aircraft} seat {dcs!.Seat}"))
@@ -384,6 +390,14 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     if (status == _status) return;
     _status = status;
     Log.Write($"Status: {status}");
+    StatusChanged?.Invoke();
+  }
+
+  private void SetUfcStatus(string? status)
+  {
+    if (status == _ufcStatus) return;
+    _ufcStatus = status;
+    Log.Write($"UFC status: {status ?? "not connected"}");
     StatusChanged?.Invoke();
   }
 }

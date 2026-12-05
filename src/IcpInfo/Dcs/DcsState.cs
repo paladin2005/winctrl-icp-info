@@ -15,6 +15,7 @@ internal sealed class DcsState
   public Dictionary<string, double> Params { get; } = new(StringComparer.Ordinal);
   public bool Probing => Values.ContainsKey("probing");
   public DedText? Ded { get; private init; }
+  public IReadOnlyDictionary<string, string>? Ufc { get; private init; }
 
   public double? Value(string key) => Values.TryGetValue(key, out var value) ? value : null;
 
@@ -31,6 +32,7 @@ internal sealed class DcsState
     var parameters = new Dictionary<string, double>(StringComparer.Ordinal);
     string[]? dedRows = null;
     string[]? dedInverse = null;
+    Dictionary<string, string>? ufc = null;
     foreach (var raw in lines.Skip(1))
     {
       if (DedText.TryReadRow(raw.TrimEnd('\r'), out var dedRow, out var rowText, out var rowInverse))
@@ -39,6 +41,13 @@ internal sealed class DcsState
         dedInverse ??= DedText.Blank('0');
         dedRows[dedRow] = rowText;
         dedInverse[dedRow] = rowInverse;
+        continue;
+      }
+
+      if (TryReadUfc(raw.TrimEnd('\r'), out var element, out var elementValue))
+      {
+        ufc ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        if (element.Length > 0) ufc[element] = elementValue;
         continue;
       }
 
@@ -81,12 +90,25 @@ internal sealed class DcsState
       Stopped = stopped,
       Seat = values.TryGetValue("seat", out var seat) ? (int)seat : 0,
       Ded = dedRows is null ? null : new DedText(dedRows, dedInverse!),
+      Ufc = ufc,
     };
     foreach (var (key, value) in values) state.Values[key] = value;
     foreach (var (arg, value) in args) state.Args[arg] = value;
     foreach (var (arg, value) in probe) state.Probe[arg] = value;
     foreach (var (name, value) in parameters) state.Params[name] = value;
     return state;
+  }
+
+  private static bool TryReadUfc(string line, out string element, out string value)
+  {
+    element = value = "";
+    if (line == "ufc") return true;
+    if (!line.StartsWith("ufc ", StringComparison.Ordinal)) return false;
+    var rest = line[4..];
+    var space = rest.IndexOf(' ');
+    element = space < 0 ? rest : rest[..space];
+    value = space < 0 ? "" : rest[(space + 1)..];
+    return true;
   }
 
   private static void ReadPairs(string text, Dictionary<int, double> target)

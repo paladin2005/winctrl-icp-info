@@ -10,7 +10,7 @@ internal static class DcsExport
 
   private const string Marker = "Scripts/IcpInfo/IcpInfoExport.lua";
 
-  private static readonly string[] DumpPatterns = ["IcpInfo-cockpit-params*.txt", "IcpInfo-ded-*.txt"];
+  private static readonly string[] DumpPatterns = ["IcpInfo-cockpit-params*.txt", "IcpInfo-ded-*.txt", "IcpInfo-ufc-*.txt"];
 
   public static string? DcsFolder()
   {

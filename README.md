@@ -5,6 +5,7 @@ A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP)
 - In any DCS aircraft it shows a controls indicator like DCS's own Ctrl+Enter box (stick, rudder, throttles, collective, toe brakes) plus some flight data (speed, altitude, heading, G and more).
 - In the DCS F-16C it shows the real cockpit DED, so SimAppPro does not need to run.
 - Outside DCS it shows where your own controllers are.
+- If you also have a WinWing CarrierAce UFC, in the DCS F/A-18C it shows the cockpit UFC on it (scratchpad, options and comm channels), also without SimAppPro.
 
 ![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
 
@@ -21,6 +22,7 @@ No window, no installer, no service and no startup entry. You run one exe, it si
 - [Modes](#modes)
 - [DCS telemetry](#dcs-telemetry)
 - [The F-16C DED](#the-f-16c-ded)
+- [The F/A-18C UFC](#the-fa-18c-ufc)
 - [Aircraft](#aircraft)
   - [Aircraft not tested yet](#aircraft-not-tested-yet) (how you can help)
 - [Settings](#settings)
@@ -85,6 +87,7 @@ These pictures are made with the app's own drawing code, so they are the same pi
 
 - Windows 10 or 11, 64-bit.
 - A WinWing ViperAce ICP (USB id `4098:BF06`). Another ICP revision may work if it uses the same protocol, see the `icpUsb` setting.
+- Optional: a WinWing CarrierAce UFC (the UFC + HUD set, USB id `4098:BEDE`) for the F/A-18C UFC. ICP Info also works with only the ICP or only the UFC.
 - The [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64). The plain ".NET Runtime" is enough; the Desktop Runtime also works.
 - For telemetry: DCS World. For the controllers mode: any DirectInput game controllers.
 
@@ -104,6 +107,7 @@ Right-click (or left-click) the tray icon:
 | Item | What it does |
 |---|---|
 | `ICP Info 0.1.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
+| `UFC: ...` | Only when a UFC is connected: `FA-18C` while it shows the UFC, `Waiting for the F/A-18C`, `Paused` or `Left to SimAppPro`. |
 | **Auto (DCS data when flying)** | Mode: DCS data while you fly, your controllers the rest of the time. The default. |
 | **Controllers** | Mode: always your controllers. |
 | **Telemetry (DCS data)** | Mode: always DCS data, "WAITING FOR DCS" without a mission. |
@@ -125,7 +129,7 @@ The mode you pick is saved in the settings file. Controllers and the ICP can be 
 ICP Info also pauses by itself (blank screen):
 
 - while a program from `pauseWhileRunning` runs (Falcon BMS by default, where SimAppPro drives the DED),
-- in the DCS F-16C while SimAppPro runs, so the two never fight over the screen,
+- in the DCS F-16C while SimAppPro runs, so the two never fight over the screen (the same for the UFC in the F/A-18C),
 - in the DCS aircraft listed in `pauseInAircraft` (none by default).
 
 ## DCS telemetry
@@ -179,6 +183,18 @@ ICP Info places every DED field with the layout from the F-16C module's own page
 
 Falcon BMS: SimAppPro still draws the DED there, and ICP Info pauses while `Falcon BMS.exe` runs. Drawing the BMS DED is planned.
 
+## The F/A-18C UFC
+
+With a WinWing CarrierAce UFC connected, in the DCS F/A-18C its displays show the cockpit UFC: the scratchpad (two letters and seven digits), the five option windows with their selection colons, and the COMM 1 and COMM 2 channels. It is read from DCS with the DCS export, like the F-16C DED, so install that first. It works in every mode, because the UFC has nothing else to show yet.
+
+- **With SimAppPro closed**, ICP Info drives the UFC. The UFC's buttons still go straight to DCS as before.
+- **With SimAppPro running**, ICP Info does not touch the UFC at all and leaves it to SimAppPro.
+- Outside the F/A-18C the scratchpad shows `rEAdY`: ICP Info has the UFC and waits for a Hornet. When you pause ICP Info and when you exit it, the UFC is blank.
+
+The UFC has segment displays, not a screen, so it shows only what its segments can draw, the same characters as SimAppPro. Only the UFC + HUD set (USB id `4098:BEDE`) has been tried. Other UFC models are not supported yet.
+
+This is new. It was checked on the real UFC with test data, but not yet in a long flight. If something looks different from the cockpit, please report it (see [Troubleshooting](#troubleshooting)).
+
 ## Aircraft
 
 Some aircraft have their own profile in ICP Info (which cockpit animation drives the stick, the throttles and so on). Most others publish DCS's generic cockpit values, which ICP Info reads by itself. These aircraft have been flown with ICP Info:
@@ -227,6 +243,7 @@ With those files I can see which cockpit animations and values follow each of yo
 | `mode` | `"auto"` | `auto`, `controllers` or `telemetry`, see [Modes](#modes). The tray menu changes it too. |
 | `refreshRate` | `20` | Most screen updates per second, 1 to 30. The screen is only sent when something changed. One update takes about 28 ms on the USB cable. |
 | `icpUsb` | `"4098:BF06"` | The ICP's USB id. Change it only if ICP Info does not find your ICP: **Show controllers** lists the ICP with its id. Saving a new id takes effect at once. |
+| `ufcUsb` | `"4098:BEDE"` | The UFC's USB id, the same way. Without a UFC there is nothing to change. |
 | `pauseWhileRunning` | `[ "Falcon BMS.exe" ]` | While one of these programs runs, the screen is left alone. |
 | `pauseInAircraft` | `[ ]` | DCS aircraft names (as DCS names them, for example `"F-14B"`) in which the screen stays blank. The F-16C needs no entry. |
 | `controllers` | `[ ]` | Your controllers and their axes, see below. |
@@ -298,7 +315,7 @@ In `Saved Games\DCS`, only after **Install DCS export**:
 | `Scripts\IcpInfo\IcpInfoExport.lua` | The export script. |
 | One line in `Scripts\Export.lua` | Loads the export script. |
 | `Scripts\Export.lua.bak-icpinfo-<date>` | Backups made before each change to `Export.lua`. |
-| `Logs\IcpInfo-cockpit-params-<aircraft>.txt`, `Logs\IcpInfo-ded-<aircraft>.txt` | Diagnostic dumps, only with `--dev`. |
+| `Logs\IcpInfo-cockpit-params-<aircraft>.txt`, `Logs\IcpInfo-ded-<aircraft>.txt`, `Logs\IcpInfo-ufc-<aircraft>.txt` | Diagnostic dumps, only with `--dev`. |
 
 ICP Info writes nothing else: no registry keys, no services, no scheduled tasks, no startup entries, no updates.
 
@@ -308,7 +325,7 @@ ICP Info writes nothing else: no registry keys, no services, no scheduled tasks,
 
 **The screen is blank in the F-16C.** SimAppPro is running, so ICP Info leaves the DED to it. Close SimAppPro (also from its tray icon) and ICP Info takes over within a few seconds.
 
-**"WAITING FOR THE DED" in the F-16C.** The export script DCS loaded is older than ICP Info. Restart the mission.
+**"WAITING FOR THE DED" in the F-16C, or `rEAdY` on the UFC in the F/A-18C.** The export script DCS loaded is older than ICP Info. Restart the mission. If the UFC stays blank, check the tray menu: without a `UFC: ...` line ICP Info did not find it (see `ufcUsb`), and `Left to SimAppPro` means SimAppPro is running. The UFC's display brightness is the one saved in the UFC by SimAppPro: if it was set to zero there, the segments stay dark.
 
 **Nothing from DCS.** Check that **DCS telemetry** shows "DCS export installed", then start a new mission. The ports 42090 and 42091 on 127.0.0.1 must be free.
 
@@ -338,6 +355,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 - **Controllers.** DirectInput, polled at the refresh rate, with the same axis names DCS uses.
 - **DCS.** The export script sends a small text packet every 50 ms to ICP Info on 127.0.0.1. ICP Info tells the script which cockpit animations and cockpit values to read for the current aircraft, so the aircraft profiles live in the app and fixing one never needs a DCS file changed.
 - **The F-16C DED.** The script reads the DED text from DCS (`list_indication`) and places every field with the layout it builds from the F-16C module's own DED page scripts in your DCS folder.
+- **The F/A-18C UFC.** The script reads the UFC's fields from DCS (`list_indication`, field by field). ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
 - **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
 
 ## License and credits
@@ -345,6 +363,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 ICP Info is free software under the [MIT License](LICENSE): use it, change it and share it as you like.
 
 - The ICP display protocol and the DED font come from [DedSharp](https://github.com/broosa/DedSharp) by Byron Roosa (MIT).
+- The UFC protocol and its segment map come from [dcs-signal-converter](https://github.com/cbass2404/dcs-signal-converter) by Cory Bass (MIT).
 - Controller input uses [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) by Amer Koleci (MIT).
 
 Their license texts are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -65,6 +65,10 @@ internal sealed class DcsLink : IDisposable
 
   public void StopDed() => Send("ded off");
 
+  public void RequestUfc(UfcSource source) => Send($"ufc {source.Indicator}");
+
+  public void StopUfc() => Send("ufc off");
+
   public void RequestDumps() => Send("dumps on");
 
   public void StartProbe()
