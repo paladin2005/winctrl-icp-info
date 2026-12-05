@@ -17,6 +17,11 @@
   // displays show the cockpit's UFC. If ICP Info does not find yours, "Show controllers" lists it.
   "ufcUsb": "4098:BEDE",
 
+  // The PTO 2's USB id. "4098:BF05" is the WinWing CarrierAce PTO 2 (the original PTO is not supported).
+  // In the DCS F/A-18C its lamps follow the cockpit (master caution, jettison stations, gear, flaps,
+  // hook). If ICP Info does not find yours, "Show controllers" lists it.
+  "pto2Usb": "4098:BF05",
+
   // While one of these programs runs, ICP Info leaves the screen to SimAppPro.
   "pauseWhileRunning": [ "Falcon BMS.exe" ],
 

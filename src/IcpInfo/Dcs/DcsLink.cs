@@ -69,6 +69,10 @@ internal sealed class DcsLink : IDisposable
 
   public void StopUfc() => Send("ufc off");
 
+  public void RequestLamps(IReadOnlyCollection<int> args) => Send($"lamps {string.Join(' ', args)}");
+
+  public void StopLamps() => Send("lamps off");
+
   public void RequestDumps() => Send("dumps on");
 
   public void StartProbe()

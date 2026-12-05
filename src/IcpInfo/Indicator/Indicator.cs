@@ -20,6 +20,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   private volatile bool _reload;
   private volatile string _status = "Starting";
   private volatile string? _ufcStatus;
+  private volatile string? _ptoStatus;
   private volatile string _mode = "auto";
 
   public event Action? StatusChanged;
@@ -27,6 +28,8 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   public string Status => _status;
 
   public string? UfcStatus => _ufcStatus;
+
+  public string? PtoStatus => _ptoStatus;
 
   public string Mode => _mode;
 
@@ -60,6 +63,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     using var link = DcsLink.TryOpen(out var linkMessage);
     Log.Write(linkMessage);
     using var ufc = new UfcMirror(link);
+    using var pto = new PtoMirror(link);
     var check = developer ? new ProfileCheck() : null;
     ProbeRecorder? recorder = null;
     var twinSessions = new HashSet<string>(StringComparer.Ordinal);
@@ -176,8 +180,20 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
         var showsDed = dedSource is not null && !simAppProRunning && _mode != "controllers";
         var paused = _manualPause || processPause is not null || aircraftPause || dedPause;
         var shortName = aircraft is null ? null : AircraftProfiles.ShortName(aircraft, dcs!.Seat);
-        ufc.Update(now, settings?.Ufc ?? new AppSettings().Ufc, dcs, _manualPause || processPause is not null || aircraftPause, simAppProRunning);
-        SetUfcStatus(ufc.Status);
+        var panelsPaused = _manualPause || processPause is not null || aircraftPause;
+        ufc.Update(now, settings?.Ufc ?? new AppSettings().Ufc, dcs, panelsPaused, simAppProRunning);
+        pto.Update(now, settings?.Pto2 ?? new AppSettings().Pto2, dcs, panelsPaused, simAppProRunning);
+        if (ufc.Status is var ufcStatus && ufcStatus != _ufcStatus)
+        {
+          _ufcStatus = ufcStatus;
+          PanelStatusChanged("UFC", ufcStatus);
+        }
+
+        if (pto.Status is var ptoStatus && ptoStatus != _ptoStatus)
+        {
+          _ptoStatus = ptoStatus;
+          PanelStatusChanged("PTO2", ptoStatus);
+        }
 
         var probing = _discover && telemetry && !paused && aircraft is not null && link is not null;
         if (recorder is not null && (!probing || recorder.Session != $"{aircraft} seat {dcs!.Seat}"))
@@ -393,11 +409,9 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     StatusChanged?.Invoke();
   }
 
-  private void SetUfcStatus(string? status)
+  private void PanelStatusChanged(string panel, string? status)
   {
-    if (status == _ufcStatus) return;
-    _ufcStatus = status;
-    Log.Write($"UFC status: {status ?? "not connected"}");
+    Log.Write($"{panel} status: {status ?? "not connected"}");
     StatusChanged?.Invoke();
   }
 }

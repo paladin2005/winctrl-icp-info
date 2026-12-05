@@ -46,6 +46,14 @@ internal sealed record ConstantAxis(double Value) : CockpitAxis(0, 1)
 
 internal sealed record DedSource(int Indicator, string Module);
 
+internal enum LampKind
+{
+  Indicator,
+  Dimmer,
+}
+
+internal sealed record PanelLamp(int Led, int Arg, LampKind Kind = LampKind.Indicator, double Threshold = 0.5);
+
 internal sealed record ArgSwitch(int Arg, bool OnWhenHigh = true)
 {
   public bool IsOn(double value) => OnWhenHigh ? value > 0.5 : value < 0.5;
@@ -154,6 +162,30 @@ internal static class AircraftProfiles
     (Name("^FA-18C"), HornetUfc),
   ];
 
+  private static readonly PanelLamp[] HornetPanelLamps =
+  [
+    new(PtoProtocol.GearHandleLight, 227, LampKind.Dimmer),
+    new(4, 13),
+    new(5, 414, Threshold: 0.01),
+    new(6, 152),
+    new(7, 154),
+    new(8, 156),
+    new(9, 160),
+    new(10, 158),
+    new(11, 162),
+    new(12, 166),
+    new(13, 164),
+    new(14, 167),
+    new(15, 165),
+    new(16, 163),
+    new(17, 294),
+  ];
+
+  private static readonly (Regex Name, PanelLamp[] Lamps)[] PanelLampSources =
+  [
+    (Name("^FA-18C"), HornetPanelLamps),
+  ];
+
   private static readonly (Regex Name, double Position)[] AfterburnerMarks =
   [
     (Name("^FA-18"), 0.77),
@@ -231,6 +263,17 @@ internal static class AircraftProfiles
     foreach (var (name, source) in UfcSources)
     {
       if (name.IsMatch(aircraft)) return source;
+    }
+
+    return null;
+  }
+
+  public static PanelLamp[]? PanelLamps(string? aircraft)
+  {
+    if (string.IsNullOrWhiteSpace(aircraft)) return null;
+    foreach (var (name, lamps) in PanelLampSources)
+    {
+      if (name.IsMatch(aircraft)) return lamps;
     }
 
     return null;

@@ -114,6 +114,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
     {
       Append(menu, Native.MfString | Native.MfGrayed, 0, $"ICP Info {Program.Version}: {_indicator.Status}");
       if (_indicator.UfcStatus is { } ufcStatus) Append(menu, Native.MfString | Native.MfGrayed, 0, $"UFC: {ufcStatus}");
+      if (_indicator.PtoStatus is { } ptoStatus) Append(menu, Native.MfString | Native.MfGrayed, 0, $"PTO2: {ptoStatus}");
       Append(menu, Native.MfSeparator, 0, null);
       for (var i = 0; i < AppSettings.Modes.Length; i++)
       {

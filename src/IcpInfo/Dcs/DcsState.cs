@@ -12,6 +12,7 @@ internal sealed class DcsState
   public Dictionary<string, double> Values { get; } = new(StringComparer.Ordinal);
   public Dictionary<int, double> Args { get; } = [];
   public Dictionary<int, double> Probe { get; } = [];
+  public IReadOnlyDictionary<int, double>? Lamps { get; private init; }
   public Dictionary<string, double> Params { get; } = new(StringComparer.Ordinal);
   public bool Probing => Values.ContainsKey("probing");
   public DedText? Ded { get; private init; }
@@ -29,6 +30,7 @@ internal sealed class DcsState
     var values = new Dictionary<string, double>(StringComparer.Ordinal);
     var args = new Dictionary<int, double>();
     var probe = new Dictionary<int, double>();
+    Dictionary<int, double>? lamps = null;
     var parameters = new Dictionary<string, double>(StringComparer.Ordinal);
     string[]? dedRows = null;
     string[]? dedInverse = null;
@@ -70,6 +72,10 @@ internal sealed class DcsState
         case "probe":
           ReadPairs(rest, probe);
           break;
+        case "lamps":
+          lamps ??= [];
+          ReadPairs(rest, lamps);
+          break;
         case "params":
           foreach (var pair in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
           {
@@ -91,6 +97,7 @@ internal sealed class DcsState
       Seat = values.TryGetValue("seat", out var seat) ? (int)seat : 0,
       Ded = dedRows is null ? null : new DedText(dedRows, dedInverse!),
       Ufc = ufc,
+      Lamps = lamps,
     };
     foreach (var (key, value) in values) state.Values[key] = value;
     foreach (var (arg, value) in args) state.Args[arg] = value;

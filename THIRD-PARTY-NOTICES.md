@@ -58,7 +58,7 @@ SOFTWARE.
 
 ## dcs-signal-converter
 
-The UFC display protocol and the UFC segment map in `src/IcpInfo/Ufc/UfcGlass.cs` (cells and glyphs, from its `data/displays/ufc1.json`) come from dcs-signal-converter (https://github.com/cbass2404/dcs-signal-converter).
+The UFC display and PTO 2 lamp protocols and the UFC segment map in `src/IcpInfo/Ufc/UfcGlass.cs` (cells and glyphs, from its `data/displays/ufc1.json`) come from dcs-signal-converter (https://github.com/cbass2404/dcs-signal-converter).
 
 ```
 MIT License

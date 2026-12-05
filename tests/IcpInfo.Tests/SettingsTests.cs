@@ -95,6 +95,15 @@ public class SettingsTests
     Assert.Equal("ufcUsb must look like 4098:BEDE", SettingsFile.Parse("""{ "ufcUsb": "UFC" }""").Error);
   }
 
+  [Fact]
+  public void ThePto2UsbIdCanBeChanged()
+  {
+    Assert.Equal(new UsbId(0x4098, 0xBF05), Parse("{ }").Pto2);
+    Assert.Equal(new UsbId(0x4098, 0xBF07), Parse("""{ "pto2Usb": "4098:bf07" }""").Pto2);
+    Assert.Equal("pto2Usb must look like 4098:BF05", SettingsFile.Parse("""{ "pto2Usb": "PTO" }""").Error);
+    Assert.Equal("unknown setting ptoUsb", SettingsFile.Parse("""{ "ptoUsb": "4098:BF05" }""").Error);
+  }
+
   private static AppSettings Parse(string json)
   {
     var result = SettingsFile.Parse(json);

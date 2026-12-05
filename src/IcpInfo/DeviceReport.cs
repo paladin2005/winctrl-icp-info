@@ -94,6 +94,18 @@ internal static class DeviceReport
       text.AppendLine(CultureInfo.InvariantCulture, $"UFC: not connected (USB {ufcUsb}), it is optional");
       text.AppendLine("  If your UFC is in the list above with another USB id, write that id in \"ufcUsb\" in IcpInfo.jsonc.");
     }
+
+    var pto2Usb = (settings ?? new AppSettings()).Pto2;
+    var pto = HidCollections.Find(pto2Usb.VendorId, pto2Usb.ProductId);
+    if (pto.Any(c => c.OutputReportLength == PtoProtocol.ReportLength))
+    {
+      text.AppendLine(CultureInfo.InvariantCulture, $"PTO2: connected (USB {pto2Usb})");
+    }
+    else
+    {
+      text.AppendLine(CultureInfo.InvariantCulture, $"PTO2: not connected (USB {pto2Usb}), it is optional");
+      text.AppendLine("  If your PTO2 is in the list above with another USB id, write that id in \"pto2Usb\" in IcpInfo.jsonc.");
+    }
     return text.ToString();
   }
 

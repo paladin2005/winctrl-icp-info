@@ -16,6 +16,7 @@ local sender
 local receiver
 local nextSendAt = 0
 local args = {}
+local lamps = {}
 local params = {}
 local paramHandles = {}
 local probeFrom
@@ -308,6 +309,11 @@ local function readCommands(aircraft)
       args = {}
       for value in argList:gmatch('%d+') do args[#args + 1] = tonumber(value) end
     end
+    local lampList = data:match('^lamps%s*(.*)$')
+    if lampList then
+      lamps = {}
+      for value in lampList:gmatch('%d+') do lamps[#lamps + 1] = tonumber(value) end
+    end
     local paramList = data:match('^params%s*(.*)$')
     if paramList then
       params = {}
@@ -443,6 +449,14 @@ local function state(self)
     end
     lines[#lines + 1] = 'args ' .. table.concat(values, ' ')
   end
+  if #lamps > 0 and device then
+    local values = {}
+    for _, arg in ipairs(lamps) do
+      local succeeded, value = pcall(device.get_argument_value, device, arg)
+      if succeeded and type(value) == 'number' then values[#values + 1] = arg .. ':' .. string.format('%.4f', value) end
+    end
+    lines[#lines + 1] = 'lamps ' .. table.concat(values, ' ')
+  end
 
   return table.concat(lines, '\n')
 end
@@ -468,6 +482,7 @@ function LuaExportStart()
   end)
   if not succeeded then report(err) end
   args = {}
+  lamps = {}
   params = {}
   paramHandles = {}
   probeFrom = nil
