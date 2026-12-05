@@ -61,6 +61,8 @@ public class PtoTests
   [InlineData("A-10C", "flaps 0.3500", 1)]
   [InlineData("A-10C_2", "flaps 0.3500", 1)]
   [InlineData("A-10C_2", "flaps 0.0000", 0)]
+  [InlineData("AV8BNA", "flaps 0.2000", 1)]
+  [InlineData("AV8BNA", "flaps 0.0000", 0)]
   public void TheWarthogLightsFlapsFromTheFlapsValue(string aircraft, string line, int lit)
   {
     var values = new byte[PtoProtocol.LedCount];

@@ -5,11 +5,12 @@ namespace IcpInfo;
 internal static class UfcPages
 {
   private const double PoundsPerKilogram = 2.20462;
+  private const double LargestShare = 1.05;
 
   public static Dictionary<string, string> Fuel(DcsState state) => FuelPage(state, state.Value("fuel"));
 
   public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelShare(double capacityKilograms) =>
-    state => FuelPage(state, state.Value("fuelint") * capacityKilograms);
+    state => FuelPage(state, state.Value("fuelint") is { } fuel && fuel <= LargestShare ? fuel * capacityKilograms : state.Value("fuelint"));
 
   public static string FuelText(double amount)
   {

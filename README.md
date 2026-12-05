@@ -198,9 +198,9 @@ The cockpit UFC itself: the scratchpad (two letters and seven digits), the five 
 
 The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it quiet: option 1 shows the internal fuel in pounds, and everything else stays blank. A first page like the one of [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) (by Wostg and ANDR0ID), with radar altitude, heading, speed and more, was too busy in flight. This page is new.
 
-### A-10A, A-10C, A-10C II
+### A-10A, A-10C, A-10C II, AV-8B
 
-Option 1 shows the fuel in pounds (in the A-10C and A-10C II only the internal fuel), everything else stays blank.
+Option 1 shows the fuel in pounds (in the A-10C, A-10C II and AV-8B only the internal fuel), everything else stays blank.
 
 ### Fuel
 
@@ -236,7 +236,7 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 |---|---|
 | F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK |
 | A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (flaps out of the up position) |
-| AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels). The main gear has no lamp on the PTO 2. |
+| AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels), FLAPS (flaps out of the up position). The main gear has no lamp on the PTO 2. |
 | AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution) and LO, LI, RI, RO (the jettison select lights of the four wing pylons), both flown. The gear is fixed, so no gear lamps. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |

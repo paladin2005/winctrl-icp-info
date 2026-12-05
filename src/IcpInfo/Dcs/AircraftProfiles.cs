@@ -164,6 +164,7 @@ internal static class AircraftProfiles
     (Name("^AH-64D"), null, new(null, UfcLayout, UfcPages.FuelShare(1140), [])),
     (Name("^A-10A"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
     (Name("^A-10C"), null, new(null, UfcLayout, UfcPages.FuelShare(5029), [])),
+    (Name("^AV8BNA"), null, new(null, UfcLayout, UfcPages.FuelShare(3519.423), [])),
   ];
 
   private static readonly PanelLamp[] HornetPanelLamps =
@@ -200,7 +201,7 @@ internal static class AircraftProfiles
     (Name("^FA-18C"), null, HornetPanelLamps),
     (Name("^F-16C"), null, [new(PtoProtocol.GearHandleLight, 369, LampKind.Dimmer), new(4, 117), new(12, 350), new(15, 351), new(14, 352), new(17, 645)]),
     (Name("^A-10C"), null, [new(PtoProtocol.GearHandleLight, 737, LampKind.Dimmer), new(4, 404), new(12, 659), new(15, 660), new(14, 661), Mech(11, "flaps", threshold: 0.02)]),
-    (Name("^AV8BNA"), null, [new(PtoProtocol.GearHandleLight, 446, LampKind.Dimmer), new(4, 196), new(12, 463), new(15, 465), new(14, 467)]),
+    (Name("^AV8BNA"), null, [new(PtoProtocol.GearHandleLight, 446, LampKind.Dimmer), new(4, 196), new(12, 463), new(15, 465), new(14, 467), Mech(11, "flaps", threshold: 0.02)]),
     (Name("^JF-17"), null, [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
     (Name("^M-2000C"), null, [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
     (Name("^A-10A"), null, FlamingCliffsLamps),

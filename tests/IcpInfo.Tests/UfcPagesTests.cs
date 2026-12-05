@@ -52,6 +52,16 @@ public class UfcPagesTests
     Assert.Equal(text, Page(aircraft, $"fuelint {share}", "fuel 9.9000")["UFC_OptionDisplay1"]);
   }
 
+  [Theory]
+  [InlineData("0.5000", "3879")]
+  [InlineData("1.0000", "7758")]
+  [InlineData("3519.4230", "7758")]
+  [InlineData("1200.0000", "2645")]
+  public void TheHarrierFuelIsReadAsAShareOrAsKilograms(string fuel, string text)
+  {
+    Assert.Equal(text, Page("AV8BNA", $"fuelint {fuel}")["UFC_OptionDisplay1"]);
+  }
+
   [Fact]
   public void BothApacheSeatsShareOnePageThatAsksDcsForNothingMore()
   {
