@@ -62,6 +62,23 @@ public class UfcPagesTests
     Assert.Equal(text, Page("AV8BNA", $"fuelint {fuel}")["UFC_OptionDisplay1"]);
   }
 
+  [Theory]
+  [InlineData("0.0000", "0")]
+  [InlineData("0.3100", "200")]
+  [InlineData("0.4150", "225")]
+  [InlineData("1.0000", "400")]
+  public void TheBf109K4ShowsTheLitresOfItsFuelGauge(string needle, string litres)
+  {
+    Assert.Equal(litres, Page("Bf-109K-4", $"lamps 33:{needle}")["UFC_OptionDisplay1"]);
+  }
+
+  [Fact]
+  public void TheBf109K4AsksForItsFuelGaugeAndWaitsForIt()
+  {
+    Assert.Equal([33], AircraftProfiles.Ufc("Bf-109K-4", 0)!.Lamps);
+    Assert.Empty(Page("Bf-109K-4", "fuelint 0.5000"));
+  }
+
   [Fact]
   public void BothApacheSeatsShareOnePageThatAsksDcsForNothingMore()
   {

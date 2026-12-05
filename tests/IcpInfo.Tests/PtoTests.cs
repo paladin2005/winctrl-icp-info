@@ -135,6 +135,23 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Theory]
+  [InlineData("lamps 135:1.0000", 4, 1)]
+  [InlineData("lamps 57:1.0000 58:0.0000", 15, 1)]
+  [InlineData("lamps 57:1.0000 58:0.0000", 14, 0)]
+  [InlineData("flaps 0.4000", 11, 1)]
+  [InlineData("gear 0.5000", 1, 255)]
+  [InlineData("gear 1.0000", 12, 1)]
+  [InlineData("gear 1.0000", 1, 0)]
+  public void TheBf109K4LightsFollowItsCockpitAndTheGearValue(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("Bf-109K-4", 0)!, State("Bf-109K-4", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
   [Fact]
   public void ValueLampsAskDcsForNoCockpitArgs()
   {

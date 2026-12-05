@@ -2,6 +2,20 @@ using System.Globalization;
 
 namespace IcpInfo;
 
+internal sealed record GaugeScale(double[] Values, double[] Positions)
+{
+  public double Value(double position)
+  {
+    if (position <= Positions[0]) return Values[0];
+    for (var i = 1; i < Positions.Length; i++)
+    {
+      if (position <= Positions[i]) return Values[i - 1] + (Values[i] - Values[i - 1]) * (position - Positions[i - 1]) / (Positions[i] - Positions[i - 1]);
+    }
+
+    return Values[^1];
+  }
+}
+
 internal static class UfcPages
 {
   private const double PoundsPerKilogram = 2.20462;
@@ -11,6 +25,13 @@ internal static class UfcPages
 
   public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelShare(double capacityKilograms) =>
     state => FuelPage(state, state.Value("fuelint") is { } fuel && fuel <= LargestShare ? fuel * capacityKilograms : state.Value("fuelint"));
+
+  public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelGauge(int arg, GaugeScale scale) => state =>
+  {
+    var page = new Dictionary<string, string>(StringComparer.Ordinal);
+    if (state.Lamps is { } args && args.TryGetValue(arg, out var position)) page["UFC_OptionDisplay1"] = FuelText(scale.Value(position));
+    return page;
+  };
 
   public static string FuelText(double amount)
   {

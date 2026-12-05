@@ -202,6 +202,10 @@ The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it qu
 
 Option 1 shows the fuel in pounds (in the A-10C, A-10C II and AV-8B only the internal fuel), everything else stays blank.
 
+### Bf 109 K-4
+
+Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge (0 to 400 litres), so it is what the needle shows.
+
 ### Fuel
 
 The option window has four characters and cannot draw a dot, so from 10,000 up the fuel shows in thousands, rounded down: 11,087 lb is `11K`. Below 10,000 it shows the whole number.
@@ -238,6 +242,7 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (flaps out of the up position) |
 | AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels), FLAPS (flaps out of the up position). The main gear has no lamp on the PTO 2. |
 | AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution) and LO, LI, RI, RO (the jettison select lights of the four wing pylons), both flown. The gear is fixed, so no gear lamps. |
+| Bf 109 K-4 | CAUTION (its fuel reserve warning lamp, the only warning lamp it has), FLAPS (flaps out of the up position), gear handle (red while the gear moves), LEFT and RIGHT (its two green gear lamps), NOSE (the tail wheel down). |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
 

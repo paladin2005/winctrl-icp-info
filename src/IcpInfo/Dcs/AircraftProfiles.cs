@@ -144,6 +144,8 @@ internal static class AircraftProfiles
     (Name("^F-16C"), new(6, "F-16C")),
   ];
 
+  private static readonly GaugeScale K4FuelLitres = new([0, 100, 150, 200, 250, 300, 350, 400], [0, 0.07, 0.175, 0.31, 0.52, 0.73, 0.88, 1]);
+
   private static readonly UfcField[] UfcLayout =
   [
     new("UFC_ScratchPadString1Display", UfcFill.Whole, [0]),
@@ -165,6 +167,7 @@ internal static class AircraftProfiles
     (Name("^A-10A"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
     (Name("^A-10C"), null, new(null, UfcLayout, UfcPages.FuelShare(5029), [])),
     (Name("^AV8BNA"), null, new(null, UfcLayout, UfcPages.FuelShare(3519.423), [])),
+    (Name("^Bf-109K-4"), null, new(null, UfcLayout, UfcPages.FuelGauge(33, K4FuelLitres), [33])),
   ];
 
   private static readonly PanelLamp[] HornetPanelLamps =
@@ -205,6 +208,7 @@ internal static class AircraftProfiles
     (Name("^JF-17"), null, [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
     (Name("^M-2000C"), null, [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
     (Name("^A-10A"), null, FlamingCliffsLamps),
+    (Name("^Bf-109K-4"), null, [new(4, 135), Mech(11, "flaps", threshold: 0.02), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 57), new(14, 58), Mech(12, "gear", threshold: 0.98)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
   ];
