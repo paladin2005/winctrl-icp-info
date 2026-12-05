@@ -20,6 +20,8 @@ internal static class UfcPages
 {
   private const double PoundsPerKilogram = 2.20462;
   private const double LargestShare = 1.05;
+  private const double SpeedBrakeShown = 0.02;
+  public const string SpeedBrakeParam = "BASE_SENSOR_SPEED_BRAKE_POS";
 
   public static Dictionary<string, string> Fuel(DcsState state) => FuelPage(state, state.Value("fuel"));
 
@@ -31,6 +33,34 @@ internal static class UfcPages
     var page = new Dictionary<string, string>(StringComparer.Ordinal);
     if (state.Lamps is { } args && args.TryGetValue(arg, out var position)) page["UFC_OptionDisplay1"] = FuelText(scale.Value(position));
     return page;
+  };
+
+  public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelCounter(params (int Arg, int Place)[] drums) => state =>
+  {
+    var page = new Dictionary<string, string>(StringComparer.Ordinal);
+    if (state.Lamps is not { } args) return page;
+    var total = 0;
+    foreach (var (arg, place) in drums)
+    {
+      if (!args.TryGetValue(arg, out var position)) return page;
+      total += (int)Math.Floor(position * 10 + 0.05) % 10 * place;
+    }
+
+    page["UFC_OptionDisplay1"] = FuelText(total);
+    return page;
+  };
+
+  public static Func<DcsState, IReadOnlyDictionary<string, string>?> WithSpeedBrake(Func<DcsState, IReadOnlyDictionary<string, string>?> page) => state =>
+  {
+    var result = new Dictionary<string, string>(page(state) ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+    if ((state.Params.TryGetValue(SpeedBrakeParam, out var position) ? position : state.Value("speedbrake")) is { } brake && brake > SpeedBrakeShown)
+    {
+      result["UFC_ScratchPadString1Display"] = "S";
+      result["UFC_ScratchPadString2Display"] = "B";
+      result["UFC_ScratchPadNumberDisplay"] = Math.Round(Math.Clamp(brake, 0, 1) * 100).ToString("0", CultureInfo.InvariantCulture);
+    }
+
+    return result;
   };
 
   public static string FuelText(double amount)

@@ -37,12 +37,13 @@ internal static class PtoProtocol
       var read = lamp.Value is { } key ? state.Value(key) : state.Lamps?.GetValueOrDefault(lamp.Arg);
       if (read is not { } value) continue;
       if (lamp.Inverted) value = 1 - value;
-      values[lamp.Led] = lamp.Kind switch
+      var lit = lamp.Kind switch
       {
         LampKind.Dimmer => (byte)Math.Round(Math.Clamp(value, 0, 1) * 255),
         LampKind.Moving => value is > MovingFrom and < MovingTo ? On(lamp.Led) : (byte)0,
         _ => value >= lamp.Threshold ? On(lamp.Led) : (byte)0,
       };
+      values[lamp.Led] = Math.Max(values[lamp.Led], lit);
     }
   }
 

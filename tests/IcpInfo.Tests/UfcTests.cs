@@ -52,7 +52,7 @@ public class UfcTests
 
     Assert.Equal(Enumerable.Range(0, UfcGlass.CellCount), cells);
     Assert.Equal(6, Hornet.Indicator);
-    Assert.Null(AircraftProfiles.Ufc("F-16C_50", 0));
+    Assert.Null(AircraftProfiles.Ufc("F-14B", 0));
   }
 
   [Fact]

@@ -165,8 +165,11 @@ internal static class AircraftProfiles
     (Name("^FA-18C"), null, new(6, UfcLayout, state => state.Ufc, [])),
     (Name("^AH-64D"), null, new(null, UfcLayout, UfcPages.FuelShare(1140), [])),
     (Name("^A-10A"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
+    (Name("^F-15C"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
     (Name("^A-10C"), null, new(null, UfcLayout, UfcPages.FuelShare(5029), [])),
+    (Name("^F-16C"), null, new(null, UfcLayout, UfcPages.WithSpeedBrake(UfcPages.FuelCounter((730, 10000), (731, 1000), (732, 100))), [730, 731, 732], [UfcPages.SpeedBrakeParam])),
     (Name("^AV8BNA"), null, new(null, UfcLayout, UfcPages.FuelShare(3519.423), [])),
+    (Name("^CH-47F"), null, new(null, UfcLayout, UfcPages.FuelShare(3891.2 * 0.785), [])),
     (Name("^Bf-109K-4"), null, new(null, UfcLayout, UfcPages.FuelGauge(33, K4FuelLitres), [33])),
   ];
 
@@ -208,7 +211,9 @@ internal static class AircraftProfiles
     (Name("^JF-17"), null, [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
     (Name("^M-2000C"), null, [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
     (Name("^A-10A"), null, FlamingCliffsLamps),
+    (Name("^F-15C"), null, FlamingCliffsLamps),
     (Name("^Bf-109K-4"), null, [new(4, 135), Mech(11, "flaps", threshold: 0.02), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 57), new(14, 58), Mech(12, "gear", threshold: 0.98)]),
+    (Name("^CH-47F"), null, [new(4, 1394), new(4, 1392)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
   ];

@@ -39,11 +39,12 @@ internal sealed class UfcMirror(DcsLink? link) : IDisposable
 
     var source = AircraftProfiles.Ufc(dcs?.Aircraft, dcs?.Seat ?? 0);
     var shows = _display is not null && source is not null && !paused && !simAppProRunning;
-    if (link is not null && shows && (_requested != source || (source!.Indicator is not null && dcs!.Ufc is null) || (source.Lamps.Length > 0 && dcs!.Lamps is null)) && now >= _nextRequest)
+    if (link is not null && shows && (_requested != source || (source!.Indicator is not null && dcs!.Ufc is null) || (source.Lamps.Length > 0 && dcs!.Lamps is null) || !source.CockpitParams.All(dcs!.Params.ContainsKey)) && now >= _nextRequest)
     {
       if (source!.Indicator is { } indicator) link.RequestUfc(indicator);
       else link.StopUfc();
       link.RequestLamps("ufc", source.Lamps);
+      link.RequestUfcParams(source.CockpitParams);
       _requested = source;
       _nextRequest = now + RequestTicks;
     }
@@ -51,6 +52,7 @@ internal sealed class UfcMirror(DcsLink? link) : IDisposable
     {
       link.StopUfc();
       link.StopLamps("ufc");
+      link.RequestUfcParams([]);
       _requested = null;
     }
 
@@ -81,6 +83,7 @@ internal sealed class UfcMirror(DcsLink? link) : IDisposable
     {
       link?.StopUfc();
       link?.StopLamps("ufc");
+      link?.RequestUfcParams([]);
     }
 
     if (!_leftToSimAppPro) Show(blank: true);

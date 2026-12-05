@@ -198,9 +198,13 @@ The cockpit UFC itself: the scratchpad (two letters and seven digits), the five 
 
 The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it quiet: option 1 shows the internal fuel in pounds, and everything else stays blank. A first page like the one of [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) (by Wostg and ANDR0ID), with radar altitude, heading, speed and more, was too busy in flight. This page is new.
 
-### A-10A, A-10C, A-10C II, AV-8B
+### A-10A, A-10C, A-10C II, AV-8B, CH-47F, F-15C
 
-Option 1 shows the fuel in pounds (in the A-10C, A-10C II and AV-8B only the internal fuel), everything else stays blank.
+Option 1 shows the fuel in pounds (in the A-10C, A-10C II, AV-8B and CH-47F only the internal fuel), everything else stays blank.
+
+### F-16C
+
+Option 1 shows the fuel totalizer of the cockpit's fuel quantity indicator, in pounds, external tanks included: the same number as in the cockpit. While the speedbrake is open, the scratchpad shows `SB` and how far it is open in percent (for example `SB 45`), so an open speedbrake is hard to miss; closed, the scratchpad stays blank.
 
 ### Bf 109 K-4
 
@@ -238,11 +242,13 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 
 | Aircraft | PTO 2 lamps |
 |---|---|
-| F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK |
+| F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK. No FLAPS: it has no flap lever, and DCS's flaps value is always on in the F-16C |
 | A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (flaps out of the up position) |
 | AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels), FLAPS (flaps out of the up position). The main gear has no lamp on the PTO 2. |
 | AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution) and LO, LI, RI, RO (the jettison select lights of the four wing pylons), both flown. The gear is fixed, so no gear lamps. |
 | Bf 109 K-4 | CAUTION (its fuel reserve warning lamp, the only warning lamp it has), FLAPS (flaps out of the up position), gear handle (red while the gear moves), LEFT and RIGHT (its two green gear lamps), NOSE (the tail wheel down). |
+| CH-47F | CAUTION (master caution, from either pilot's lamp, in any seat). No flaps, fixed gear. |
+| F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
 

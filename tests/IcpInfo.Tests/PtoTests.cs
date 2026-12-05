@@ -62,6 +62,7 @@ public class PtoTests
   [InlineData("A-10C_2", "flaps 0.3500", 1)]
   [InlineData("A-10C_2", "flaps 0.0000", 0)]
   [InlineData("AV8BNA", "flaps 0.2000", 1)]
+  [InlineData("F-16C_50", "flaps 0.5000", 0)]
   [InlineData("AV8BNA", "flaps 0.0000", 0)]
   public void TheWarthogLightsFlapsFromTheFlapsValue(string aircraft, string line, int lit)
   {
@@ -136,6 +137,19 @@ public class PtoTests
   }
 
   [Theory]
+  [InlineData("hook 1.0000", 17, 0)]
+  [InlineData("gear 1.0000", 12, 1)]
+  [InlineData("mcpwarn 1.0000", 4, 1)]
+  public void TheF15CUsesTheFlamingCliffsLampsWithoutAHook(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("F-15C", 0)!, State("F-15C", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Theory]
   [InlineData("lamps 135:1.0000", 4, 1)]
   [InlineData("lamps 57:1.0000 58:0.0000", 15, 1)]
   [InlineData("lamps 57:1.0000 58:0.0000", 14, 0)]
@@ -150,6 +164,19 @@ public class PtoTests
     PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("Bf-109K-4", 0)!, State("Bf-109K-4", line), values);
 
     Assert.Equal(lit, values[led]);
+  }
+
+  [Theory]
+  [InlineData("lamps 1394:1.0000 1392:0.0000", 1)]
+  [InlineData("lamps 1394:0.0000 1392:1.0000", 1)]
+  [InlineData("lamps 1394:0.0000 1392:0.0000", 0)]
+  public void TheChinookCautionFollowsEitherPilotsMasterCaution(string line, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("CH-47F", 2)!, State("CH-47F", line), values);
+
+    Assert.Equal(lit, values[4]);
   }
 
   [Fact]

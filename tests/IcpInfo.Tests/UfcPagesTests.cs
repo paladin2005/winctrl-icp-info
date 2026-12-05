@@ -79,6 +79,72 @@ public class UfcPagesTests
     Assert.Empty(Page("Bf-109K-4", "fuelint 0.5000"));
   }
 
+  [Theory]
+  [InlineData("730:0.0000 731:0.7000 732:0.1000", "7100")]
+  [InlineData("730:0.1000 731:0.2000 732:0.5000", "12K")]
+  [InlineData("730:0.0000 731:0.2999 732:0.8999", "3900")]
+  [InlineData("730:0.0000 731:0.0000 732:0.0000", "0")]
+  public void TheViperShowsItsFuelTotalizer(string drums, string text)
+  {
+    Assert.Equal(text, Page("F-16C_50", $"lamps {drums}", "fuelint 1.5000")["UFC_OptionDisplay1"]);
+  }
+
+  [Fact]
+  public void AnOpenViperSpeedBrakeShowsOnTheScratchpad()
+  {
+    var page = Page("F-16C_50", "lamps 730:0.0000 731:0.7000 732:0.1000", "speedbrake 0.4500");
+
+    Assert.Equal("7100", page["UFC_OptionDisplay1"]);
+    Assert.Equal("S", page["UFC_ScratchPadString1Display"]);
+    Assert.Equal("B", page["UFC_ScratchPadString2Display"]);
+    Assert.Equal("45", page["UFC_ScratchPadNumberDisplay"]);
+  }
+
+  [Fact]
+  public void TheViperSpeedBrakeComesFromItsCockpitParam()
+  {
+    var page = Page("F-16C_50", "lamps 730:0.0000 731:0.7000 732:0.1000", "params BASE_SENSOR_SPEED_BRAKE_POS:0.6000", "speedbrake 0.0000");
+
+    Assert.Equal("60", page["UFC_ScratchPadNumberDisplay"]);
+    Assert.Equal([UfcPages.SpeedBrakeParam], AircraftProfiles.Ufc("F-16C_50", 0)!.CockpitParams);
+  }
+
+  [Theory]
+  [InlineData("params BASE_SENSOR_SPEED_BRAKE_POS:0.0000")]
+  [InlineData("speedbrake 0.0000")]
+  [InlineData("speedbrake 0.0100")]
+  [InlineData("ias 120.0000")]
+  public void AClosedViperSpeedBrakeLeavesTheScratchpadBlank(string line)
+  {
+    var page = Page("F-16C_50", "lamps 730:0.0000 731:0.7000 732:0.1000", line);
+
+    Assert.False(page.ContainsKey("UFC_ScratchPadNumberDisplay"));
+    Assert.Equal("7100", page["UFC_OptionDisplay1"]);
+  }
+
+  [Fact]
+  public void TheViperWaitsForItsTotalizer()
+  {
+    Assert.Equal([730, 731, 732], AircraftProfiles.Ufc("F-16C_50", 0)!.Lamps);
+    Assert.Empty(Page("F-16C_50", "lamps 730:0.0000 731:0.7000", "speedbrake 0.0000"));
+  }
+
+  [Theory]
+  [InlineData("1.0000", "6734")]
+  [InlineData("0.2500", "1683")]
+  public void TheChinookFuelIsAShareOfItsTank(string share, string text)
+  {
+    Assert.Equal(text, Page("CH-47F", $"fuelint {share}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
+  [InlineData("6103.0000", "13K")]
+  [InlineData("2000.0000", "4409")]
+  public void TheF15CShowsItsFuelInPounds(string kilograms, string text)
+  {
+    Assert.Equal(text, Page("F-15C", $"fuel {kilograms}")["UFC_OptionDisplay1"]);
+  }
+
   [Fact]
   public void BothApacheSeatsShareOnePageThatAsksDcsForNothingMore()
   {

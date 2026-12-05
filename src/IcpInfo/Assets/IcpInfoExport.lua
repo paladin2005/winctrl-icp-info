@@ -18,6 +18,7 @@ local nextSendAt = 0
 local args = {}
 local lampLists = {}
 local params = {}
+local ufcParams = {}
 local paramHandles = {}
 local probeFrom
 local probeTo
@@ -315,6 +316,11 @@ local function readCommands(aircraft)
       for value in lampList:gmatch('%d+') do list[#list + 1] = tonumber(value) end
       lampLists[lampKey] = list
     end
+    local ufcParamList = data:match('^ufcparams%s*(.*)$')
+    if ufcParamList then
+      ufcParams = {}
+      for name in ufcParamList:gmatch('%S+') do ufcParams[#ufcParams + 1] = name end
+    end
     local paramList = data:match('^params%s*(.*)$')
     if paramList then
       params = {}
@@ -349,10 +355,19 @@ local function readCommands(aircraft)
 end
 
 local function readParams(lines)
-  if #params == 0 then return end
+  local names, seen = {}, {}
+  for _, list in ipairs({ params, ufcParams }) do
+    for _, name in ipairs(list) do
+      if not seen[name] then
+        seen[name] = true
+        names[#names + 1] = name
+      end
+    end
+  end
+  if #names == 0 then return end
   local values = {}
   if type(get_param_handle) == 'function' then
-    for _, name in ipairs(params) do
+    for _, name in ipairs(names) do
       local handle = paramHandles[name]
       if handle == nil then
         local succeeded, result = pcall(get_param_handle, name)
@@ -369,7 +384,7 @@ local function readParams(lines)
     local text = cockpitParams()
     if not text then return end
     text = '\n' .. text
-    for _, name in ipairs(params) do
+    for _, name in ipairs(names) do
       local value = number(text:match('\n' .. name:gsub('%p', '%%%0') .. ':([^\n]*)'))
       if value then values[#values + 1] = name .. ':' .. string.format('%.4f', value) end
     end
@@ -433,6 +448,7 @@ local function state(self)
     if mech.gear then add(lines, 'gear', mech.gear.value) end
     if mech.flaps then add(lines, 'flaps', mech.flaps.value) end
     if mech.hook then add(lines, 'hook', mech.hook.value) end
+    if mech.speedbrakes then add(lines, 'speedbrake', mech.speedbrakes.value) end
     if mech.wheelbrakes then
       add(lines, 'wbrake', mech.wheelbrakes.value)
       add(lines, 'wbrakestatus', mech.wheelbrakes.status)
@@ -500,6 +516,7 @@ function LuaExportStart()
   args = {}
   lampLists = {}
   params = {}
+  ufcParams = {}
   paramHandles = {}
   probeFrom = nil
   savedParamsFor = nil
