@@ -16,7 +16,7 @@ local sender
 local receiver
 local nextSendAt = 0
 local args = {}
-local lamps = {}
+local lampLists = {}
 local params = {}
 local paramHandles = {}
 local probeFrom
@@ -309,10 +309,11 @@ local function readCommands(aircraft)
       args = {}
       for value in argList:gmatch('%d+') do args[#args + 1] = tonumber(value) end
     end
-    local lampList = data:match('^lamps%s*(.*)$')
-    if lampList then
-      lamps = {}
-      for value in lampList:gmatch('%d+') do lamps[#lamps + 1] = tonumber(value) end
+    local lampKey, lampList = data:match('^lamps%s+(%a+)%s*(.*)$')
+    if lampKey then
+      local list = {}
+      for value in lampList:gmatch('%d+') do list[#list + 1] = tonumber(value) end
+      lampLists[lampKey] = list
     end
     local paramList = data:match('^params%s*(.*)$')
     if paramList then
@@ -416,7 +417,10 @@ local function state(self)
   add(lines, 'aoa', call('LoGetAngleOfAttack'))
   local engine = call('LoGetEngineInfo')
   if engine then
-    if engine.fuel_internal then add(lines, 'fuel', engine.fuel_internal + (engine.fuel_external or 0)) end
+    if engine.fuel_internal then
+      add(lines, 'fuel', engine.fuel_internal + (engine.fuel_external or 0))
+      add(lines, 'fuelint', engine.fuel_internal)
+    end
     if engine.RPM then
       add(lines, 'rpm1', engine.RPM.left)
       add(lines, 'rpm2', engine.RPM.right)
@@ -449,9 +453,18 @@ local function state(self)
     end
     lines[#lines + 1] = 'args ' .. table.concat(values, ' ')
   end
-  if #lamps > 0 and device then
+  local lampArgs, seen = {}, {}
+  for _, list in pairs(lampLists) do
+    for _, arg in ipairs(list) do
+      if not seen[arg] then
+        seen[arg] = true
+        lampArgs[#lampArgs + 1] = arg
+      end
+    end
+  end
+  if #lampArgs > 0 and device then
     local values = {}
-    for _, arg in ipairs(lamps) do
+    for _, arg in ipairs(lampArgs) do
       local succeeded, value = pcall(device.get_argument_value, device, arg)
       if succeeded and type(value) == 'number' then values[#values + 1] = arg .. ':' .. string.format('%.4f', value) end
     end
@@ -482,7 +495,7 @@ function LuaExportStart()
   end)
   if not succeeded then report(err) end
   args = {}
-  lamps = {}
+  lampLists = {}
   params = {}
   paramHandles = {}
   probeFrom = nil

@@ -37,17 +37,20 @@ internal sealed class UfcMirror(DcsLink? link) : IDisposable
       _nextTry = now + RetryTicks;
     }
 
-    var source = AircraftProfiles.Ufc(dcs?.Aircraft);
+    var source = AircraftProfiles.Ufc(dcs?.Aircraft, dcs?.Seat ?? 0);
     var shows = _display is not null && source is not null && !paused && !simAppProRunning;
-    if (link is not null && shows && (_requested != source || dcs!.Ufc is null) && now >= _nextRequest)
+    if (link is not null && shows && (_requested != source || (source!.Indicator is not null && dcs!.Ufc is null) || (source.Lamps.Length > 0 && dcs!.Lamps is null)) && now >= _nextRequest)
     {
-      link.RequestUfc(source!);
+      if (source!.Indicator is { } indicator) link.RequestUfc(indicator);
+      else link.StopUfc();
+      link.RequestLamps("ufc", source.Lamps);
       _requested = source;
       _nextRequest = now + RequestTicks;
     }
     else if (link is not null && _requested is not null && !shows)
     {
       link.StopUfc();
+      link.StopLamps("ufc");
       _requested = null;
     }
 
@@ -55,7 +58,8 @@ internal sealed class UfcMirror(DcsLink? link) : IDisposable
       : paused ? "Paused"
       : simAppProRunning ? "Left to SimAppPro"
       : shows ? AircraftProfiles.ShortName(dcs!.Aircraft!, dcs.Seat)
-      : "Waiting for the F/A-18C";
+      : dcs?.Aircraft is { } aircraft ? $"No page in the {AircraftProfiles.ShortName(aircraft, dcs.Seat)}"
+      : "Waiting for DCS";
 
     _leftToSimAppPro = simAppProRunning;
     if (_display is null) return;
@@ -66,14 +70,19 @@ internal sealed class UfcMirror(DcsLink? link) : IDisposable
     }
 
     Array.Clear(_buffer);
-    if (shows && dcs!.Ufc is { } values) UfcGlass.Render(source!, values, _buffer);
+    if (shows && source!.Values(dcs!) is { } values) UfcGlass.Render(source, values, _buffer);
     else if (!paused) UfcGlass.DrawField(_buffer, UfcFill.Right, ScratchpadDigits, ReadyText);
     Show(blank: false);
   }
 
   public void Dispose()
   {
-    if (_requested is not null) link?.StopUfc();
+    if (_requested is not null)
+    {
+      link?.StopUfc();
+      link?.StopLamps("ufc");
+    }
+
     if (!_leftToSimAppPro) Show(blank: true);
     Close();
   }

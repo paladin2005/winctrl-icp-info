@@ -5,7 +5,7 @@ A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP)
 - In any DCS aircraft it shows a controls indicator like DCS's own Ctrl+Enter box (stick, rudder, throttles, collective, toe brakes) plus some flight data (speed, altitude, heading, G and more).
 - In the DCS F-16C it shows the real cockpit DED, so SimAppPro does not need to run.
 - Outside DCS it shows where your own controllers are.
-- If you also have a WinWing CarrierAce UFC, in the DCS F/A-18C it shows the cockpit UFC on it (scratchpad, options and comm channels), also without SimAppPro.
+- If you also have a WinWing CarrierAce UFC, in the DCS F/A-18C it shows the cockpit UFC on it (scratchpad, options and comm channels), also without SimAppPro, and in the AH-64D it shows the fuel.
 - If you have a WinWing CarrierAce PTO 2, in the DCS F/A-18C its lamps follow the cockpit (master caution, jettison stations, gear, flaps, hook), and in some other aircraft its gear lights too, also without SimAppPro.
 
 ![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
@@ -23,7 +23,7 @@ No window, no installer, no service and no startup entry. You run one exe, it si
 - [Modes](#modes)
 - [DCS telemetry](#dcs-telemetry)
 - [The F-16C DED](#the-f-16c-ded)
-- [The F/A-18C UFC](#the-fa-18c-ufc)
+- [The UFC](#the-ufc)
 - [The PTO 2 lamps](#the-pto-2-lamps)
 - [Aircraft](#aircraft)
   - [Aircraft not tested yet](#aircraft-not-tested-yet) (how you can help)
@@ -89,7 +89,7 @@ These pictures are made with the app's own drawing code, so they are the same pi
 
 - Windows 10 or 11, 64-bit.
 - A WinWing ViperAce ICP (USB id `4098:BF06`). Another ICP revision may work if it uses the same protocol, see the `icpUsb` setting.
-- Optional: a WinWing CarrierAce UFC (the UFC + HUD set, USB id `4098:BEDE`) for the F/A-18C UFC, and a WinWing CarrierAce PTO 2 (USB id `4098:BF05`) for its lamps. ICP Info works with any of these devices, alone or together.
+- Optional: a WinWing CarrierAce UFC (the UFC + HUD set, USB id `4098:BEDE`) for the UFC pages, and a WinWing CarrierAce PTO 2 (USB id `4098:BF05`) for its lamps. ICP Info works with any of these devices, alone or together.
 - The [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64). The plain ".NET Runtime" is enough; the Desktop Runtime also works.
 - For telemetry: DCS World. For the controllers mode: any DirectInput game controllers.
 
@@ -109,7 +109,7 @@ Right-click (or left-click) the tray icon:
 | Item | What it does |
 |---|---|
 | `ICP Info 0.1.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
-| `UFC: ...` | Only when a UFC is connected: `FA-18C` while it shows the UFC, `Waiting for the F/A-18C`, `Paused` or `Left to SimAppPro`. |
+| `UFC: ...` | Only when a UFC is connected: the aircraft while it shows its page (`FA-18C`, `AH-64D`), `No page in the ...` in an aircraft without one, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | `PTO2: ...` | The same for the PTO 2 lamps, only when a PTO 2 is connected: the aircraft while it drives the lamps, `No lamps in the ...` in an aircraft without them, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | **Auto (DCS data when flying)** | Mode: DCS data while you fly, your controllers the rest of the time. The default. |
 | **Controllers** | Mode: always your controllers. |
@@ -186,17 +186,27 @@ ICP Info places every DED field with the layout from the F-16C module's own page
 
 Falcon BMS: SimAppPro still draws the DED there, and ICP Info pauses while `Falcon BMS.exe` runs. Drawing the BMS DED is planned.
 
-## The F/A-18C UFC
+## The UFC
 
-With a WinWing CarrierAce UFC connected, in the DCS F/A-18C its displays show the cockpit UFC: the scratchpad (two letters and seven digits), the five option windows with their selection colons, and the COMM 1 and COMM 2 channels. It is read from DCS with the DCS export, like the F-16C DED, so install that first. It works in every mode, because the UFC has nothing else to show yet.
+With a WinWing CarrierAce UFC connected, its displays show a page for the aircraft you fly. Everything comes from DCS with the DCS export, like the F-16C DED, so install that first. The UFC works in every mode, because it has nothing else to show.
+
+### F/A-18C
+
+The cockpit UFC itself: the scratchpad (two letters and seven digits), the five option windows with their selection colons, and the COMM 1 and COMM 2 channels.
+
+### AH-64D
+
+The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it quiet: option 1 shows the internal fuel in pounds, and everything else stays blank. A first page like the one of [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) (by Wostg and ANDR0ID), with radar altitude, heading, speed and more, was too busy in flight. This page is new.
+
+### Everywhere
 
 - **With SimAppPro closed**, ICP Info drives the UFC. The UFC's buttons still go straight to DCS as before.
 - **With SimAppPro running**, ICP Info does not touch the UFC at all and leaves it to SimAppPro.
-- Outside the F/A-18C the scratchpad shows `rEAdY`: ICP Info has the UFC and waits for a Hornet. When you pause ICP Info and when you exit it, the UFC is blank.
+- In other aircraft and outside DCS the scratchpad shows `rEAdY`: ICP Info has the UFC and waits. When you pause ICP Info and when you exit it, the UFC is blank.
 
 The UFC has segment displays, not a screen, so it shows only what its segments can draw, the same characters as SimAppPro. Only the UFC + HUD set (USB id `4098:BEDE`) has been tried. Other UFC models are not supported yet.
 
-I have flown it in the F/A-18C with my UFC + HUD and it matches the cockpit. It is still new: if something looks different from the cockpit, please report it (see [Troubleshooting](#troubleshooting)).
+I have flown the F/A-18C page with my UFC + HUD and it matches the cockpit. It is still new: if something looks different from the cockpit, please report it (see [Troubleshooting](#troubleshooting)).
 
 ## The PTO 2 lamps
 
@@ -219,6 +229,7 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK |
 | A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) |
 | AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels). The main gear has no lamp on the PTO 2. |
+| AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution, flown) and LO, LI, RI, RO (the jettison select lights of the four wing pylons, not flown yet). The gear is fixed, so no gear lamps. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
 
 SimAppPro lights only the gear handle in these aircraft. The master caution, the green gear lights and the F-16C hook are an ICP Info extra. I have flown the F-16C, the A-10C II and the AV-8B with them: the master caution (blinking too), the gear handle, the green gear lights and the F-16C hook follow the cockpit. If one looks wrong, please report it.
@@ -393,7 +404,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 - **DCS.** The export script sends a small text packet every 50 ms to ICP Info on 127.0.0.1. ICP Info tells the script which cockpit animations and cockpit values to read for the current aircraft, so the aircraft profiles live in the app and fixing one never needs a DCS file changed.
 - **The F-16C DED.** The script reads the DED text from DCS (`list_indication`) and places every field with the layout it builds from the F-16C module's own DED page scripts in your DCS folder.
 - **The PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
-- **The F/A-18C UFC.** The script reads the UFC's fields from DCS (`list_indication`, field by field). ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
+- **The UFC.** In the F/A-18C the script reads the UFC's fields from DCS (`list_indication`, field by field); in the AH-64D ICP Info shows the fuel from the flight values. ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
 - **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
 
 ## License and credits
@@ -401,6 +412,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 ICP Info is free software under the [MIT License](LICENSE): use it, change it and share it as you like.
 
 - The ICP display protocol and the DED font come from [DedSharp](https://github.com/broosa/DedSharp) by Byron Roosa (MIT).
+- The first AH-64D UFC page followed the idea of [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) by Wostg and ANDR0ID.
 - The UFC and PTO 2 protocols and the UFC segment map come from [dcs-signal-converter](https://github.com/cbass2404/dcs-signal-converter) by Cory Bass (MIT).
 - Controller input uses [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) by Amer Koleci (MIT).
 

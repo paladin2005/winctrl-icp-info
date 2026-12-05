@@ -143,7 +143,7 @@ internal static class AircraftProfiles
     (Name("^F-16C"), new(6, "F-16C")),
   ];
 
-  private static readonly UfcSource HornetUfc = new(6,
+  private static readonly UfcField[] UfcLayout =
   [
     new("UFC_ScratchPadString1Display", UfcFill.Whole, [0]),
     new("UFC_ScratchPadString2Display", UfcFill.Whole, [1]),
@@ -155,11 +155,12 @@ internal static class AircraftProfiles
     }),
     new("UFC_Comm1Display", UfcFill.Pair, [34]),
     new("UFC_Comm2Display", UfcFill.Pair, [35]),
-  ]);
+  ];
 
-  private static readonly (Regex Name, UfcSource Source)[] UfcSources =
+  private static readonly (Regex Name, int? Seat, UfcSource Source)[] UfcSources =
   [
-    (Name("^FA-18C"), HornetUfc),
+    (Name("^FA-18C"), null, new(6, UfcLayout, state => state.Ufc, [])),
+    (Name("^AH-64D"), null, new(null, UfcLayout, UfcPages.Apache, [])),
   ];
 
   private static readonly PanelLamp[] HornetPanelLamps =
@@ -181,14 +182,16 @@ internal static class AircraftProfiles
     new(17, 294),
   ];
 
-  private static readonly (Regex Name, PanelLamp[] Lamps)[] PanelLampSources =
+  private static readonly (Regex Name, int? Seat, PanelLamp[] Lamps)[] PanelLampSources =
   [
-    (Name("^FA-18C"), HornetPanelLamps),
-    (Name("^F-16C"), [new(PtoProtocol.GearHandleLight, 369, LampKind.Dimmer), new(4, 117), new(12, 350), new(15, 351), new(14, 352), new(17, 645)]),
-    (Name("^A-10C"), [new(PtoProtocol.GearHandleLight, 737, LampKind.Dimmer), new(4, 404), new(12, 659), new(15, 660), new(14, 661)]),
-    (Name("^AV8BNA"), [new(PtoProtocol.GearHandleLight, 446, LampKind.Dimmer), new(4, 196), new(12, 463), new(15, 465), new(14, 467)]),
-    (Name("^JF-17"), [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
-    (Name("^M-2000C"), [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
+    (Name("^FA-18C"), null, HornetPanelLamps),
+    (Name("^F-16C"), null, [new(PtoProtocol.GearHandleLight, 369, LampKind.Dimmer), new(4, 117), new(12, 350), new(15, 351), new(14, 352), new(17, 645)]),
+    (Name("^A-10C"), null, [new(PtoProtocol.GearHandleLight, 737, LampKind.Dimmer), new(4, 404), new(12, 659), new(15, 660), new(14, 661)]),
+    (Name("^AV8BNA"), null, [new(PtoProtocol.GearHandleLight, 446, LampKind.Dimmer), new(4, 196), new(12, 463), new(15, 465), new(14, 467)]),
+    (Name("^JF-17"), null, [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
+    (Name("^M-2000C"), null, [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
+    (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
+    (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
   ];
 
   private static readonly (Regex Name, double Position)[] AfterburnerMarks =
@@ -262,27 +265,9 @@ internal static class AircraftProfiles
     return null;
   }
 
-  public static UfcSource? Ufc(string? aircraft)
-  {
-    if (string.IsNullOrWhiteSpace(aircraft)) return null;
-    foreach (var (name, source) in UfcSources)
-    {
-      if (name.IsMatch(aircraft)) return source;
-    }
+  public static UfcSource? Ufc(string? aircraft, int seat) => First(UfcSources, aircraft, seat);
 
-    return null;
-  }
-
-  public static PanelLamp[]? PanelLamps(string? aircraft)
-  {
-    if (string.IsNullOrWhiteSpace(aircraft)) return null;
-    foreach (var (name, lamps) in PanelLampSources)
-    {
-      if (name.IsMatch(aircraft)) return lamps;
-    }
-
-    return null;
-  }
+  public static PanelLamp[]? PanelLamps(string? aircraft, int seat) => First(PanelLampSources, aircraft, seat);
 
   public static double? AfterburnerMark(string? aircraft)
   {

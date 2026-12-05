@@ -2,7 +2,7 @@ namespace IcpInfo.Tests;
 
 public class UfcTests
 {
-  private static readonly UfcSource Hornet = AircraftProfiles.Ufc("FA-18C_hornet")!;
+  private static readonly UfcSource Hornet = AircraftProfiles.Ufc("FA-18C_hornet", 0)!;
 
   [Fact]
   public void AGroupGoesOutAsOneSetLcdsReportToTheUfcPart()
@@ -52,7 +52,7 @@ public class UfcTests
 
     Assert.Equal(Enumerable.Range(0, UfcGlass.CellCount), cells);
     Assert.Equal(6, Hornet.Indicator);
-    Assert.Null(AircraftProfiles.Ufc("F-16C_50"));
+    Assert.Null(AircraftProfiles.Ufc("F-16C_50", 0));
   }
 
   [Fact]

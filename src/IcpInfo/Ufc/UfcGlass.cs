@@ -19,7 +19,7 @@ internal sealed record UfcCell(UfcShape Shape, int[] Segments);
 
 internal sealed record UfcField(string Element, UfcFill Fill, int[] Cells);
 
-internal sealed record UfcSource(int Indicator, UfcField[] Fields);
+internal sealed record UfcSource(int? Indicator, UfcField[] Fields, Func<DcsState, IReadOnlyDictionary<string, string>?> Values, int[] Lamps);
 
 internal static class UfcGlass
 {
