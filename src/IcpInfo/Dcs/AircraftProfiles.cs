@@ -50,9 +50,10 @@ internal enum LampKind
 {
   Indicator,
   Dimmer,
+  Moving,
 }
 
-internal sealed record PanelLamp(int Led, int Arg, LampKind Kind = LampKind.Indicator, double Threshold = 0.5, bool Inverted = false);
+internal sealed record PanelLamp(int Led, int Arg, LampKind Kind = LampKind.Indicator, double Threshold = 0.5, bool Inverted = false, string? Value = null);
 
 internal sealed record ArgSwitch(int Arg, bool OnWhenHigh = true)
 {
@@ -160,7 +161,9 @@ internal static class AircraftProfiles
   private static readonly (Regex Name, int? Seat, UfcSource Source)[] UfcSources =
   [
     (Name("^FA-18C"), null, new(6, UfcLayout, state => state.Ufc, [])),
-    (Name("^AH-64D"), null, new(null, UfcLayout, UfcPages.Apache, [])),
+    (Name("^AH-64D"), null, new(null, UfcLayout, UfcPages.FuelShare(1140), [])),
+    (Name("^A-10A"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
+    (Name("^A-10C"), null, new(null, UfcLayout, UfcPages.FuelShare(5029), [])),
   ];
 
   private static readonly PanelLamp[] HornetPanelLamps =
@@ -182,14 +185,25 @@ internal static class AircraftProfiles
     new(17, 294),
   ];
 
+  private static readonly PanelLamp[] FlamingCliffsLamps =
+  [
+    Mech(4, "mcpwarn"),
+    Mech(11, "flaps", threshold: 0.02),
+    Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving),
+    Mech(12, "gear", threshold: 0.98),
+    Mech(15, "gear", threshold: 0.98),
+    Mech(14, "gear", threshold: 0.98),
+  ];
+
   private static readonly (Regex Name, int? Seat, PanelLamp[] Lamps)[] PanelLampSources =
   [
     (Name("^FA-18C"), null, HornetPanelLamps),
     (Name("^F-16C"), null, [new(PtoProtocol.GearHandleLight, 369, LampKind.Dimmer), new(4, 117), new(12, 350), new(15, 351), new(14, 352), new(17, 645)]),
-    (Name("^A-10C"), null, [new(PtoProtocol.GearHandleLight, 737, LampKind.Dimmer), new(4, 404), new(12, 659), new(15, 660), new(14, 661)]),
+    (Name("^A-10C"), null, [new(PtoProtocol.GearHandleLight, 737, LampKind.Dimmer), new(4, 404), new(12, 659), new(15, 660), new(14, 661), Mech(11, "flaps", threshold: 0.02)]),
     (Name("^AV8BNA"), null, [new(PtoProtocol.GearHandleLight, 446, LampKind.Dimmer), new(4, 196), new(12, 463), new(15, 465), new(14, 467)]),
     (Name("^JF-17"), null, [new(PtoProtocol.GearHandleLight, 107, LampKind.Dimmer)]),
     (Name("^M-2000C"), null, [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
+    (Name("^A-10A"), null, FlamingCliffsLamps),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
   ];
@@ -268,6 +282,8 @@ internal static class AircraftProfiles
   public static UfcSource? Ufc(string? aircraft, int seat) => First(UfcSources, aircraft, seat);
 
   public static PanelLamp[]? PanelLamps(string? aircraft, int seat) => First(PanelLampSources, aircraft, seat);
+
+  private static PanelLamp Mech(int led, string value, LampKind kind = LampKind.Indicator, double threshold = 0.5) => new(led, 0, kind, threshold, Value: value);
 
   public static double? AfterburnerMark(string? aircraft)
   {

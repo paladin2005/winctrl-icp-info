@@ -15,6 +15,8 @@ internal static class PtoProtocol
   private const byte ReportId = 0x02;
   private const byte SetLedx = 0x49;
   private const byte DataLength = 3;
+  private const double MovingFrom = 0.02;
+  private const double MovingTo = 0.98;
 
   public static void BuildLedReport(int led, byte value, Span<byte> report)
   {
@@ -27,16 +29,24 @@ internal static class PtoProtocol
     report[8] = value;
   }
 
-  public static void Evaluate(PanelLamp[] lamps, IReadOnlyDictionary<int, double> args, Span<byte> values)
+  public static void Evaluate(PanelLamp[] lamps, DcsState state, Span<byte> values)
   {
     values[..LedCount].Clear();
     foreach (var lamp in lamps)
     {
-      if (!args.TryGetValue(lamp.Arg, out var value)) continue;
+      var read = lamp.Value is { } key ? state.Value(key) : state.Lamps?.GetValueOrDefault(lamp.Arg);
+      if (read is not { } value) continue;
       if (lamp.Inverted) value = 1 - value;
-      values[lamp.Led] = lamp.Kind == LampKind.Dimmer
-        ? (byte)Math.Round(Math.Clamp(value, 0, 1) * 255)
-        : value >= lamp.Threshold ? (byte)1 : (byte)0;
+      values[lamp.Led] = lamp.Kind switch
+      {
+        LampKind.Dimmer => (byte)Math.Round(Math.Clamp(value, 0, 1) * 255),
+        LampKind.Moving => value is > MovingFrom and < MovingTo ? On(lamp.Led) : (byte)0,
+        _ => value >= lamp.Threshold ? On(lamp.Led) : (byte)0,
+      };
     }
   }
+
+  public static int[] Args(PanelLamp[] lamps) => [.. lamps.Where(l => l.Value is null).Select(l => l.Arg).Distinct()];
+
+  private static byte On(int led) => led == GearHandleLight ? (byte)255 : (byte)1;
 }

@@ -37,9 +37,10 @@ internal sealed class PtoMirror(DcsLink? link) : IDisposable
 
     var lamps = AircraftProfiles.PanelLamps(dcs?.Aircraft, dcs?.Seat ?? 0);
     var shows = _panel is not null && lamps is not null && !paused && !simAppProRunning;
-    if (link is not null && shows && (_requested != lamps || dcs!.Lamps is null) && now >= _nextRequest)
+    var args = lamps is null ? [] : PtoProtocol.Args(lamps);
+    if (link is not null && shows && (_requested != lamps || (args.Length > 0 && dcs!.Lamps is null)) && now >= _nextRequest)
     {
-      link.RequestLamps("pto", [.. lamps!.Select(l => l.Arg).Distinct()]);
+      link.RequestLamps("pto", args);
       _requested = lamps;
       _nextRequest = now + RequestTicks;
     }
@@ -65,7 +66,7 @@ internal sealed class PtoMirror(DcsLink? link) : IDisposable
     }
 
     Array.Clear(_values);
-    if (shows && dcs!.Lamps is { } args) PtoProtocol.Evaluate(lamps!, args, _values);
+    if (shows) PtoProtocol.Evaluate(lamps!, dcs!, _values);
     Show(dark: false);
   }
 

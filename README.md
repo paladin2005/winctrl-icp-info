@@ -198,6 +198,14 @@ The cockpit UFC itself: the scratchpad (two letters and seven digits), the five 
 
 The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it quiet: option 1 shows the internal fuel in pounds, and everything else stays blank. A first page like the one of [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) (by Wostg and ANDR0ID), with radar altitude, heading, speed and more, was too busy in flight. This page is new.
 
+### A-10A, A-10C, A-10C II
+
+Option 1 shows the fuel in pounds (in the A-10C and A-10C II only the internal fuel), everything else stays blank.
+
+### Fuel
+
+The option window has four characters and cannot draw a dot, so from 10,000 up the fuel shows in thousands, rounded down: 11,087 lb is `11K`. Below 10,000 it shows the whole number.
+
 ### Everywhere
 
 - **With SimAppPro closed**, ICP Info drives the UFC. The UFC's buttons still go straight to DCS as before.
@@ -227,9 +235,10 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | Aircraft | PTO 2 lamps |
 |---|---|
 | F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK |
-| A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) |
+| A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (flaps out of the up position) |
 | AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels). The main gear has no lamp on the PTO 2. |
-| AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution, flown) and LO, LI, RI, RO (the jettison select lights of the four wing pylons, not flown yet). The gear is fixed, so no gear lamps. |
+| AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution) and LO, LI, RI, RO (the jettison select lights of the four wing pylons), both flown. The gear is fixed, so no gear lamps. |
+| A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
 
 SimAppPro lights only the gear handle in these aircraft. The master caution, the green gear lights and the F-16C hook are an ICP Info extra. I have flown the F-16C, the A-10C II and the AV-8B with them: the master caution (blinking too), the gear handle, the green gear lights and the F-16C hook follow the cockpit. If one looks wrong, please report it.

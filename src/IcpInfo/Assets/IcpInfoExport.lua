@@ -426,10 +426,13 @@ local function state(self)
       add(lines, 'rpm2', engine.RPM.right)
     end
   end
+  local mcp = call('LoGetMCPState')
+  if type(mcp) == 'table' then add(lines, 'mcpwarn', mcp.MasterWarning and 1 or 0) end
   local mech = call('LoGetMechInfo')
   if mech then
     if mech.gear then add(lines, 'gear', mech.gear.value) end
     if mech.flaps then add(lines, 'flaps', mech.flaps.value) end
+    if mech.hook then add(lines, 'hook', mech.hook.value) end
     if mech.wheelbrakes then
       add(lines, 'wbrake', mech.wheelbrakes.value)
       add(lines, 'wbrakestatus', mech.wheelbrakes.status)

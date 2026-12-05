@@ -4,6 +4,8 @@ public class PtoTests
 {
   private static readonly PanelLamp[] Hornet = AircraftProfiles.PanelLamps("FA-18C_hornet", 0)!;
 
+  private static DcsState State(string aircraft, string line) => DcsState.Parse($"icpinfo 1\naircraft {aircraft}\n{line}")!;
+
   [Fact]
   public void ALampGoesOutAsOneSetLedxReportToThePtoPart()
   {
@@ -36,7 +38,7 @@ public class PtoTests
 
     Assert.Equal(arg, lamp.Arg);
     Assert.Equal(LampKind.Dimmer, lamp.Kind);
-    Assert.Null(AircraftProfiles.PanelLamps("A-10A", 0));
+    Assert.Null(AircraftProfiles.PanelLamps("F-14B", 0));
   }
 
   [Theory]
@@ -45,7 +47,7 @@ public class PtoTests
   [InlineData("AV8BNA", 196, 463, 465, 467, 0)]
   public void SomeAircraftAlsoLightTheirCautionGearAndHook(string aircraft, int caution, int nose, int left, int right, int hook)
   {
-    var lamps = AircraftProfiles.PanelLamps(aircraft, 0)!.ToDictionary(l => l.Led, l => l.Arg);
+    var lamps = AircraftProfiles.PanelLamps(aircraft, 0)!.Where(l => l.Value is null).ToDictionary(l => l.Led, l => l.Arg);
 
     Assert.Equal(caution, lamps[4]);
     Assert.Equal(nose, lamps[12]);
@@ -53,6 +55,19 @@ public class PtoTests
     Assert.Equal(right, lamps[14]);
     Assert.Equal(hook, lamps.GetValueOrDefault(17));
     Assert.Equal(hook == 0 ? 5 : 6, lamps.Count);
+  }
+
+  [Theory]
+  [InlineData("A-10C", "flaps 0.3500", 1)]
+  [InlineData("A-10C_2", "flaps 0.3500", 1)]
+  [InlineData("A-10C_2", "flaps 0.0000", 0)]
+  public void TheWarthogLightsFlapsFromTheFlapsValue(string aircraft, string line, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps(aircraft, 0)!, State(aircraft, line), values);
+
+    Assert.Equal(lit, values[11]);
   }
 
   [Theory]
@@ -75,7 +90,7 @@ public class PtoTests
   {
     var values = new byte[PtoProtocol.LedCount];
 
-    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("M-2000C", 0)!, new Dictionary<int, double> { [405] = 0 }, values);
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("M-2000C", 0)!, State("M-2000C", "lamps 405:0.0000"), values);
 
     Assert.Equal(255, values[PtoProtocol.GearHandleLight]);
   }
@@ -83,10 +98,9 @@ public class PtoTests
   [Fact]
   public void IndicatorsLightFromHalfAndTheGearHandleDims()
   {
-    var args = new Dictionary<int, double> { [13] = 1, [152] = 0.49, [154] = 0.5, [227] = 0.5, [414] = 0.2, [294] = -1 };
     var values = new byte[PtoProtocol.LedCount];
 
-    PtoProtocol.Evaluate(Hornet, args, values);
+    PtoProtocol.Evaluate(Hornet, State("FA-18C_hornet", "lamps 13:1 152:0.49 154:0.5 227:0.5 414:0.2 294:-1"), values);
 
     Assert.Equal(1, values[4]);
     Assert.Equal(0, values[6]);
@@ -95,6 +109,35 @@ public class PtoTests
     Assert.Equal(1, values[5]);
     Assert.Equal(0, values[17]);
     Assert.Equal(0, values[11]);
+  }
+
+  [Theory]
+  [InlineData("mcpwarn 1.0000", 4, 1)]
+  [InlineData("mcpwarn 0.0000", 4, 0)]
+  [InlineData("flaps 0.3500", 11, 1)]
+  [InlineData("flaps 0.0000", 11, 0)]
+  [InlineData("gear 0.5000", 1, 255)]
+  [InlineData("gear 0.5000", 12, 0)]
+  [InlineData("gear 1.0000", 1, 0)]
+  [InlineData("gear 1.0000", 12, 1)]
+  [InlineData("gear 1.0000", 15, 1)]
+  [InlineData("gear 1.0000", 14, 1)]
+  [InlineData("gear 0.0000", 1, 0)]
+  [InlineData("gear 0.0000", 14, 0)]
+  public void TheA10ALightsFollowTheFlamingCliffsValues(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("A-10A", 0)!, State("A-10A", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Fact]
+  public void ValueLampsAskDcsForNoCockpitArgs()
+  {
+    Assert.Empty(PtoProtocol.Args(AircraftProfiles.PanelLamps("A-10A", 0)!));
+    Assert.Equal([369, 117, 350, 351, 352, 645], PtoProtocol.Args(AircraftProfiles.PanelLamps("F-16C_50", 0)!));
   }
 
   [Fact]
