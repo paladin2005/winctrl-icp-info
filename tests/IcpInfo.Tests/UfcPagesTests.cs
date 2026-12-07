@@ -242,6 +242,14 @@ public class UfcPagesTests
   }
 
   [Theory]
+  [InlineData("1.0000", "1580")]
+  [InlineData("0.5000", "790")]
+  public void TheHueyShowsThePoundsOfItsFuelGauge(string needle, string text)
+  {
+    Assert.Equal(text, Page("UH-1H", $"lamps 239:{needle}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
   [InlineData("722:0.0000 721:0.5000 720:0.4000 719:0.8000", "5480")]
   [InlineData("722:0.1000 721:0.2000 720:0.5000 719:0.3000", "12K")]
   public void ThePhantomShowsItsFuelCounter(string drums, string text)
@@ -266,6 +274,7 @@ public class UfcPagesTests
   [InlineData("Su-25T")]
   [InlineData("Su-27")]
   [InlineData("J-11A")]
+  [InlineData("Su-33")]
   public void RussianFlamingCliffsJetsShowTheirFuelInKilograms(string aircraft)
   {
     Assert.Equal("3380", Page(aircraft, "fuel 3380.4000")["UFC_OptionDisplay1"]);

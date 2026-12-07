@@ -200,7 +200,7 @@ The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it qu
 
 ### A-10A, A-10C, A-10C II, AV-8B, CH-47F, F-15C
 
-Option 1 shows the fuel in pounds (in the A-10C, A-10C II, AV-8B and CH-47F only the internal fuel), everything else stays blank. The MiG-29A, MiG-29G and MiG-29S (Flaming Cliffs) show their total fuel the same way, in kilograms (flown in the MiG-29A), and so do the Su-25 and Su-25T, and the Su-27 and J-11A.
+Option 1 shows the fuel in pounds (in the A-10C, A-10C II, AV-8B and CH-47F only the internal fuel), everything else stays blank. The MiG-29A, MiG-29G and MiG-29S (Flaming Cliffs) show their total fuel the same way, in kilograms (flown in the MiG-29A), and so do the Su-25 and Su-25T, the Su-27 and J-11A, and the Su-33.
 
 ### F-16C
 
@@ -270,6 +270,10 @@ Option 1 shows the fuel in litres, read from the cockpit's fuel gauge (0 to 500 
 
 Option 1 shows the total fuel in pounds, as DCS publishes it (the cockpit's fuel gauge only reads while its button is pressed). Flown.
 
+### UH-1H
+
+Option 1 shows the fuel in pounds, read from the cockpit's fuel gauge (0 to 1,580 lb), so it is what the needle shows. Flown: it matches the cockpit.
+
 ### F-4E
 
 Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
@@ -328,10 +332,12 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | P-51D, TF-51D | gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its one green light: all the gear down and locked), FLAPS (flaps out of the up position). No warning lamps, so no CAUTION. No hook. Flown in the P-51D: all of them follow the cockpit. |
 | SA342 Gazelle (M, L, Minigun) | CAUTION (the red ALARME warning light). Skids, no flaps, no hook. Flown. |
 | Spitfire LF Mk IX (and CW) | CAUTION (the fuel pressure warning light: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its green gear DOWN light; the tail wheel is fixed), FLAPS (flaps down). No hook. Flown: all of them follow the cockpit. |
+| UH-1H | CAUTION (master caution). Skids, no flaps, no hook. Flown. |
 | F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | MiG-29A, MiG-29G, MiG-29S (Flaming Cliffs) | The same as the A-10A. No hook. Flown in the MiG-29A. |
 | Su-25, Su-25T (Flaming Cliffs) | The same as the A-10A. No hook. Flown. |
 | Su-27, J-11A (Flaming Cliffs) | The same as the A-10A. No hook. Flown in the Su-27. |
+| Su-33 (Flaming Cliffs) | The same as the A-10A, plus HOOK (the hook out of its stowed position). Flown. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
@@ -365,9 +371,10 @@ Some aircraft have their own profile in ICP Info (which cockpit animation drives
 | A-10A, F-15C | Generic values | Toe brakes from your own pedals (these aircraft do not publish them) |
 | MiG-29A, MiG-29G, MiG-29S | Generic values | Afterburner notch; no brakes drawn (`BRK -- --`): they brake with a lever on the stick, and DCS does not publish it |
 | Su-27, J-11A | Generic values | Afterburner notch at 75%, toe brakes from your own pedals (these aircraft do not publish them) |
+| Su-33 | Own profile | Generic values, its full throttle (0.92 in DCS) drawn as 100%, afterburner notch, toe brakes from your own pedals |
 | Su-25, Su-25T | Own profiles | Generic values, but the rudder from DCS's rudder position in percent (its normalized rudder value stays at 0); no brakes drawn, as the MiG-29 (a lever on the stick) |
 | AH-64D (pilot and CP/G) | Own profile | Collective, parking brake "B", trim "x" |
-| UH-1H | Own profile | Collective |
+| UH-1H | Own profile | Collective; no brakes drawn (skids) |
 | Mi-24P | Generic values | Collective, parking brake "B", trim "x" |
 | Mi-8MTV2 | Generic values | Collective, parking brake "B" |
 | CH-47F | Generic values | |

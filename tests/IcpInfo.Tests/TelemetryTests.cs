@@ -296,6 +296,20 @@ public class TelemetryTests
     Assert.Equal(0, values.BrakeRight);
   }
 
+  [Fact]
+  public void TheSu33ThrottleReachesFullAtItsOwnTopAndKeepsYourToeBrakes()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft Su-33\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 BASE_SENSOR_LEFT_THROTTLE_POS:0.9200 BASE_SENSOR_RIGHT_THROTTLE_POS:0.4600 leftWheelBrakePedalPos:0.0000")!;
+    var raw = new ControlValues(null, null, null, [null], 0.6, 0.4, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(1, values.Throttles[0]!.Value, 4);
+    Assert.Equal(0.5, values.Throttles[1]!.Value, 4);
+    Assert.Equal(0.6, values.BrakeLeft);
+    Assert.Equal(0.75 / 0.92, values.Detents!.Single(), 4);
+  }
+
   [Theory]
   [InlineData("Su-25")]
   [InlineData("Su-25T")]
@@ -357,6 +371,7 @@ public class TelemetryTests
   [InlineData("OH58D")]
   [InlineData("SA342L")]
   [InlineData("Su-25T")]
+  [InlineData("UH-1H")]
   public void AircraftWithoutReadableBrakesDrawNone(string aircraft)
   {
     var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 leftWheelBrakePedalPos:0.0000")!;

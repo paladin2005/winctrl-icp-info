@@ -143,6 +143,22 @@ public class PtoTests
   }
 
   [Theory]
+  [InlineData("hook 1.0000", 17, 1)]
+  [InlineData("hook 0.3000", 17, 1)]
+  [InlineData("hook 0.0000", 17, 0)]
+  [InlineData("mcpwarn 1.0000", 4, 1)]
+  [InlineData("gear 0.5000", 1, 255)]
+  [InlineData("flaps 0.5000", 11, 1)]
+  public void TheSu33AddsItsHookToTheFlamingCliffsLamps(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("Su-33", 0)!, State("Su-33", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Theory]
   [InlineData("hook 1.0000", 17, 0)]
   [InlineData("gear 1.0000", 12, 1)]
   [InlineData("mcpwarn 1.0000", 4, 1)]
@@ -455,6 +471,17 @@ public class PtoTests
     PtoProtocol.Evaluate(AircraftProfiles.PanelLamps(aircraft, 0)!, State(aircraft, line), values);
 
     Assert.Equal(lit, values[led]);
+  }
+
+  [Fact]
+  public void TheHueyLightsOnlyCautionFromItsMasterCaution()
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("UH-1H", 0)!, State("UH-1H", "lamps 277:1.0000"), values);
+
+    Assert.Equal(1, values[4]);
+    Assert.Equal([277], PtoProtocol.Args(AircraftProfiles.PanelLamps("UH-1H", 1)!));
   }
 
   [Fact]
