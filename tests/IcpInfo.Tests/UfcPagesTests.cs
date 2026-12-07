@@ -155,6 +155,7 @@ public class UfcPagesTests
   [InlineData("Mi-24P", "params BASE_SENSOR_FUEL_TOTAL:1191.0000", "1191")]
   [InlineData("Mi-8MT", "params BASE_SENSOR_FUEL_TOTAL:772.0000", "772")]
   [InlineData("OH58D", "params BASE_SENSOR_FUEL_TOTAL:340.0000", "749")]
+  [InlineData("SpitfireLFMkIXCW", "params BASE_SENSOR_FUEL_TOTAL:278.0000", "612")]
   public void TheTotalFuelDcsPublishesShowsInTheAircraftsOwnUnits(string aircraft, string line, string text)
   {
     Assert.Equal(text, Page(aircraft, line, "fuelint 0.5000")["UFC_OptionDisplay1"]);
@@ -220,6 +221,24 @@ public class UfcPagesTests
   public void TheP47AddsItsMainAndAuxiliaryTankGauges(string aircraft, string needles, string text)
   {
     Assert.Equal(text, Page(aircraft, $"lamps {needles}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
+  [InlineData("P-51D", "155:1.0000 156:1.0000 160:1.0000", "269")]
+  [InlineData("P-51D-30-NA", "155:0.5200 156:0.5200 160:0.0000", "60")]
+  [InlineData("TF-51D", "155:1.0000 156:1.0000 160:1.0000", "184")]
+  public void TheMustangAddsItsTankGauges(string aircraft, string needles, string text)
+  {
+    Assert.Equal(text, Page(aircraft, $"lamps {needles}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
+  [InlineData("SA342M", "0.0930", "0")]
+  [InlineData("SA342L", "0.5000", "187")]
+  [InlineData("SA342Minigun", "0.9320", "500")]
+  public void TheGazelleShowsTheLitresOfItsFuelGauge(string aircraft, string needle, string text)
+  {
+    Assert.Equal(text, Page(aircraft, $"lamps 137:{needle}")["UFC_OptionDisplay1"]);
   }
 
   [Theory]

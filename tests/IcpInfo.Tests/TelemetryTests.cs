@@ -280,6 +280,22 @@ public class TelemetryTests
   }
 
   [Fact]
+  public void TheSpitfireHasOneThrottleAndReadsItsRudderAndBrakesFromTheCockpit()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft SpitfireLFMkIXCW\nparams BASE_SENSOR_STICK_ROLL_NORMED:-1.0000 BASE_SENSOR_STICK_PITCH_NORMED:1.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.7000 BASE_SENSOR_RIGHT_THROTTLE_POS:0.7000\nargs 10:1.0000 19:0.6100 20:0.0000")!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(1, values.Roll);
+    Assert.Equal(0, values.Pitch);
+    Assert.Equal(1, values.Rudder);
+    Assert.Equal([0.7], values.Throttles);
+    Assert.Equal(1, values.BrakeLeft!.Value, 4);
+    Assert.Equal(0, values.BrakeRight);
+  }
+
+  [Fact]
   public void TheMig21DrawsItsStickFromTheCockpitAndItsThrottleFromYourController()
   {
     var state = DcsState.Parse("icpinfo 1NLaircraft MiG-21BisNLargs 2:1.0000 3:-0.8000 4:0.0000 381:1.0000 426:0.5000".Replace("NL", "\n"))!;
@@ -323,6 +339,7 @@ public class TelemetryTests
   [InlineData("MiG-29A")]
   [InlineData("MiG-29S")]
   [InlineData("OH58D")]
+  [InlineData("SA342L")]
   public void AircraftWithoutReadableBrakesDrawNone(string aircraft)
   {
     var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 leftWheelBrakePedalPos:0.0000")!;

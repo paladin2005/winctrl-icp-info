@@ -121,6 +121,8 @@ internal static class AircraftProfiles
     (Name("^MiG-21Bis"), null, new AircraftProfile("MIG-21", Roll: new ArgAxis(3, -0.8, 0.8), Pitch: new ArgAxis(2, -1, 1), Rudder: new ArgAxis(4, -1, 1), Throttles: [], Collective: null, BrakeLeft: new ArgAxis(426, 0, 1), BrakeRight: new ArgAxis(426, 0, 1))),
     (Name("^MosquitoFBMkVI"), null, new AircraftProfile("MOSQUITO", Roll: NormedRoll with { Low = 1, High = -1 }, Pitch: NormedPitch with { Low = 1, High = -1 }, Rudder: new ArgAxis(249, -1, 1), Throttles: [LeftThrottle, RightThrottle], Collective: null, BrakeLeft: new ArgAxis(86, 0, 0.65), BrakeRight: new ArgAxis(87, 0, 0.65))),
     (Name("^OH58D"), null, new AircraftProfile("OH-58D", Roll: new ArgAxis(2, -1, 1), Pitch: new ArgAxis(1, -1, 1), Rudder: new ArgAxis(53, -1, 1), Throttles: [new ArgAxis(8, 0, 1)], Collective: new ArgAxis(3, 0, 1), BrakeLeft: null, BrakeRight: null)),
+    (Name("^SA342"), null, new AircraftProfile("SA342", Roll: new ArgAxis(71, -1, 1), Pitch: new ArgAxis(74, 1, -1), Rudder: new ArgAxis(266, -1, 1), Throttles: [new ArgAxis(557, 0, 1)], Collective: new ArgAxis(104, 0, 1), BrakeLeft: null, BrakeRight: null)),
+    (Name("^SpitfireLFMkIX"), null, new AircraftProfile("SPITFIRE", Roll: NormedRoll with { Low = 1, High = -1 }, Pitch: NormedPitch with { Low = 1, High = -1 }, Rudder: new ArgAxis(10, -1, 1), Throttles: [LeftThrottle], Collective: null, BrakeLeft: new ArgAxis(19, 0, 0.61), BrakeRight: new ArgAxis(20, 0, 0.61))),
     (Name("^F-4E"), 0, new AircraftProfile("F-4E", Roll: new ArgAxis(1, -1, 1), Pitch: new ArgAxis(2, -1, 1), Rudder: new ArgAxis(54, -1, 1), Throttles: [new ArgAxis(752, 0.2, 1) { Knee = (0.6, 0.83) }, new ArgAxis(753, 0.2, 1) { Knee = (0.6, 0.83) }], Collective: null, BrakeLeft: new ArgAxis(6, 0, 1), BrakeRight: new ArgAxis(7, 0, 1)) { ShowsControllerStick = true }),
     (Name("^Mirage-F1"), null, new AircraftProfile("MIRAGE F1", Roll: StickRoll with { Low = 1, High = -1 }, Pitch: StickPitch with { Low = 1, High = -1 }, Rudder: RudderPedals, Throttles: [LeftThrottle with { Low = 0.1294 }], Collective: null, BrakeLeft: LeftBrakePedal, BrakeRight: RightBrakePedal) { AfterburnerDetent = new ParamAxis("throttle_AB_detentPos", 0, 1) }),
     (Name("^AH-64D"), 0, new AircraftProfile("AH-64D", Roll: new ArgAxis(471, -1, 1), Pitch: new ArgAxis(470, -1, 1), Rudder: new ArgAxis(476, -1, 1), Throttles: [new ArgAxis(398, 0, 1), new ArgAxis(399, 0, 1)], Collective: new ArgAxis(474, 0, 1), BrakeLeft: new ArgAxis(480, 0, 1), BrakeRight: new ArgAxis(481, 0, 1))),
@@ -161,6 +163,9 @@ internal static class AircraftProfiles
   private static readonly GaugeScale MosquitoLongRangeGallons = new([-1, 0, 5, 10, 20, 30, 50, 70], [-1, 0, 0.08, 0.183, 0.37, 0.524, 0.815, 1]);
   private static readonly GaugeScale P47MainGallons = new([0, 40, 100, 150, 175, 200, 225, 250, 264, 270], [0, 0.144, 0.347, 0.506, 0.599, 0.666, 0.753, 0.828, 0.877, 1]);
   private static readonly GaugeScale P47AuxGallons = new([0, 10, 25, 50, 75, 100], [0, 0.103, 0.254, 0.506, 0.756, 1]);
+  private static readonly GaugeScale P51WingGallons = new([0, 5, 15, 30, 45, 60, 75, 92], [0, 0.2, 0.36, 0.52, 0.65, 0.77, 0.92, 1]);
+  private static readonly GaugeScale P51FuselageGallons = new([0, 10, 20, 30, 40, 50, 60, 70, 80, 85], [0, 0.12, 0.28, 0.4, 0.51, 0.62, 0.72, 0.83, 0.96, 1]);
+  private static readonly GaugeScale GazelleFuelLitres = new([0, 16.3, 32.3, 75.3, 129.8, 187.4, 243.3, 301.3, 372.2, 465.5, 500], [0.093, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.932]);
   private static readonly GaugeScale CorsairFuelGallons = new([0, 20, 40, 60, 80, 100, 120, 160, 200, 230], [0, 0.11, 0.214, 0.284, 0.358, 0.48, 0.618, 0.761, 0.912, 1]);
 
   private static readonly UfcField[] UfcLayout =
@@ -200,6 +205,10 @@ internal static class AircraftProfiles
     (Name("^Mi-8MT"), null, new(null, UfcLayout, UfcPages.FuelTotal, [], [UfcPages.FuelTotalParam])),
     (Name("^OH58D"), null, new(null, UfcLayout, UfcPages.FuelTotal, [], [UfcPages.FuelTotalParam])),
     (Name("^P-47D"), null, new(null, UfcLayout, UfcPages.FuelGauges((109, P47MainGallons), (110, P47AuxGallons)), [109, 110])),
+    (Name("^P-51D"), null, new(null, UfcLayout, UfcPages.FuelGauges((155, P51WingGallons), (156, P51WingGallons), (160, P51FuselageGallons)), [155, 156, 160])),
+    (Name("^TF-51D"), null, new(null, UfcLayout, UfcPages.FuelGauge(P51WingGallons, 155, 156), [155, 156])),
+    (Name("^SA342"), null, new(null, UfcLayout, UfcPages.FuelGauge(GazelleFuelLitres, 137), [137])),
+    (Name("^SpitfireLFMkIX"), null, new(null, UfcLayout, UfcPages.FuelTotal, [], [UfcPages.FuelTotalParam])),
     (Name("^MiG-15bis"), null, new(null, UfcLayout, UfcPages.FuelGauge(Mig15FuelLitres, 47), [47])),
     (Name("^MiG-21Bis"), null, new(null, UfcLayout, UfcPages.FuelGauge(Mig21FuelLitres, 52), [52])),
     (Name("^F-4E"), null, new(null, UfcLayout, UfcPages.FuelCounter((722, 10000), (721, 1000), (720, 100), (719, 10)), [722, 721, 720, 719])),
@@ -260,6 +269,9 @@ internal static class AircraftProfiles
     (Name("^Mirage-F1"), null, [new(4, 921), new(4, 923), new(PtoProtocol.GearHandleLight, 929, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 1090), new(12, 1092), new(14, 1093), Mech(11, "flaps", threshold: 0.02)]),
     (Name("^MosquitoFBMkVI"), null, [new(4, 277), new(4, 278), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 78), new(14, 80), Mech(12, "gear", threshold: 0.98), new(11, 81, Threshold: 0.02)]),
     (Name("^P-47D"), null, [new(4, 69), new(4, 59), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 80), new(15, 80), new(14, 80), Mech(11, "flaps", threshold: 0.02)]),
+    (Name("^(P-51D|TF-51D)"), null, [Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 80), new(15, 80), new(14, 80), Mech(11, "flaps", threshold: 0.02)]),
+    (Name("^SA342"), null, [new(4, 303)]),
+    (Name("^SpitfireLFMkIX"), null, [new(4, 45), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 49), new(15, 49), new(14, 49), Mech(11, "flaps", threshold: 0.02)]),
     (Name("^F-4E"), null, [new(PtoProtocol.GearHandleLight, 66, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(4, 218), new(12, 51, Threshold: 0.75), new(15, 52, Threshold: 0.75), new(14, 50, Threshold: 0.75), new(11, 226, Threshold: 0.02), new(17, 2578)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
@@ -281,7 +293,7 @@ internal static class AircraftProfiles
   ];
 
   private static readonly Regex Helicopters = Name("^(UH-1H|Mi-8|Mi-24|Ka-50|AH-64|SA342|CH-47|OH-58|UH-60)");
-  private static readonly Regex[] HiddenBrakes = [Name("^MiG-29"), Name("^OH58D")];
+  private static readonly Regex[] HiddenBrakes = [Name("^MiG-29"), Name("^OH58D"), Name("^SA342")];
   private static readonly Regex[] MetricAircraft = [Name("^MiG-"), Name("^Su-"), Name("^Ka-"), Name("^Mi-"), Name("^Yak-"), Name("^L-39"), Name("^J-11"), Name("^Bf-109"), Name("^FW-190"), Name("^I-16"), Name("^An-"), Name("^Il-"), Name("^Tu-")];
   private static readonly Regex[] MphAircraft = [Name("^P-51"), Name("^TF-51"), Name("^P-47"), Name("^Spitfire"), Name("^Mosquito")];
 

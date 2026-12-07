@@ -258,6 +258,18 @@ Option 1 shows the total fuel in pounds, as DCS publishes it. Flown.
 
 Option 1 shows the fuel in US gallons: the main and auxiliary tank gauges added up. Flown: it matches the cockpit.
 
+### P-51D, TF-51D
+
+Option 1 shows the fuel in US gallons: its tank gauges added up (left and right wing, plus the fuselage tank in the P-51D; the TF-51D has none). Flown in the P-51D.
+
+### SA342 Gazelle (all variants)
+
+Option 1 shows the fuel in litres, read from the cockpit's fuel gauge (0 to 500 litres), so it is what the needle shows. Flown: it matches the cockpit.
+
+### Spitfire LF Mk IX (and CW)
+
+Option 1 shows the total fuel in pounds, as DCS publishes it (the cockpit's fuel gauge only reads while its button is pressed). Flown.
+
 ### F-4E
 
 Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
@@ -313,6 +325,9 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | Mosquito FB Mk VI | CAUTION (the two fuel pressure warning lights: no master caution), gear handle (red while the gear moves), LEFT and RIGHT (the green undercarriage down lights), NOSE (the tail wheel down), FLAPS (the flaps gauge out of the up position). No hook. Flown: all of them follow the cockpit. |
 | OH-58D Kiowa Warrior | None: no gear, flaps or hook, and its warnings and cautions only show on its multi-function display, drawn by the module's own code, which DCS does not publish. |
 | P-47D (D-30, D-30 bl1, D-40) | CAUTION (the fuel level warning and the turbo overspeed lights: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its one green light: all the gear down and locked), FLAPS (flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
+| P-51D, TF-51D | gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its one green light: all the gear down and locked), FLAPS (flaps out of the up position). No warning lamps, so no CAUTION. No hook. Flown in the P-51D: all of them follow the cockpit. |
+| SA342 Gazelle (M, L, Minigun) | CAUTION (the red ALARME warning light). Skids, no flaps, no hook. Flown. |
+| Spitfire LF Mk IX (and CW) | CAUTION (the fuel pressure warning light: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its green gear DOWN light; the tail wheel is fixed), FLAPS (flaps down). No hook. Flown: all of them follow the cockpit. |
 | F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | MiG-29A, MiG-29G, MiG-29S (Flaming Cliffs) | The same as the A-10A. No hook. Flown in the MiG-29A. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
@@ -338,9 +353,11 @@ Some aircraft have their own profile in ICP Info (which cockpit animation drives
 | F-4E (pilot seat) | Own profile | Afterburner notch at the military gate, your stick as a second marker |
 | F-5E | Own profile | Afterburner notch |
 | MiG-15bis FC | Own profile | Toe brakes from the cockpit's brake pressure gauges |
-| F-86F FC | Own profile | Not flown yet |
+| F-86F FC | Own profile | |
 | Mosquito FB Mk VI | Own profile | WEP mark on the throttle (75%, as DCS's own box), toe brakes from the cockpit's brake pressure gauges |
 | OH-58D Kiowa Warrior | Own profile | Collective, trim "x"; no brakes drawn (skids) |
+| SA342 Gazelle | Own profile | Collective, trim "x"; no brakes drawn (skids) |
+| Spitfire LF Mk IX (and CW) | Own profile | One throttle lane, toe brakes from the cockpit's brake pressure gauges (its brake is a lever on the stick) |
 | MiG-21bis | Own profile | Throttle from your own controller (the module does not publish its throttle lever), its one brake lever in both brake lanes |
 | Mirage F1 (EE, CE, BE) | Own profile | Afterburner notch, parking brake "B", trim "x" |
 | A-10A, F-15C | Generic values | Toe brakes from your own pedals (these aircraft do not publish them) |

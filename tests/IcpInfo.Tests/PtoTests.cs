@@ -414,6 +414,49 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Theory]
+  [InlineData("P-51D", "gear 0.5000", 1, 255)]
+  [InlineData("P-51D-30-NA", "lamps 80:1.0000", 12, 1)]
+  [InlineData("TF-51D", "lamps 80:1.0000", 15, 1)]
+  [InlineData("TF-51D", "lamps 80:0.0000 82:1.0000", 14, 0)]
+  [InlineData("P-51D", "flaps 0.3000", 11, 1)]
+  [InlineData("P-51D", "mcpwarn 1.0000", 4, 0)]
+  public void TheMustangLightsFollowItsCockpit(string aircraft, string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps(aircraft, 0)!, State(aircraft, line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Fact]
+  public void TheGazelleLightsOnlyCautionFromItsAlarmLamp()
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("SA342M", 0)!, State("SA342M", "lamps 303:1.0000"), values);
+
+    Assert.Equal(1, values[4]);
+    Assert.Equal([303], PtoProtocol.Args(AircraftProfiles.PanelLamps("SA342Minigun", 1)!));
+  }
+
+  [Theory]
+  [InlineData("SpitfireLFMkIX", "lamps 45:1.0000", 4, 1)]
+  [InlineData("SpitfireLFMkIX", "gear 0.5000", 1, 255)]
+  [InlineData("SpitfireLFMkIXCW", "lamps 49:1.0000 48:0.0000", 12, 1)]
+  [InlineData("SpitfireLFMkIXCW", "lamps 49:1.0000 48:0.0000", 15, 1)]
+  [InlineData("SpitfireLFMkIX", "lamps 49:0.0000 48:1.0000", 14, 0)]
+  [InlineData("SpitfireLFMkIX", "flaps 1.0000", 11, 1)]
+  public void TheSpitfireLightsFollowItsCockpit(string aircraft, string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps(aircraft, 0)!, State(aircraft, line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
   [Fact]
   public void TheMi8LightsOnlyCautionFromItsFireLamp()
   {
