@@ -174,6 +174,7 @@ public class TelemetryTests
     Assert.Equal(0.7778, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single(), 4);
     Assert.Null(raw.Detents);
     Assert.Equal(0.83, DcsControls.Read(DcsState.Parse("icpinfo 1" + (char)10 + "aircraft F-4E-45MC")!, raw).Detents!.Single(), 4);
+    Assert.Equal(0.75, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft J-11A\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.1000 BASE_SENSOR_LEFT_THROTTLE_POS:0.5000")!, raw).Detents!.Single(), 4);
     Assert.Equal(0.67, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft MiG-29S\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.1000 BASE_SENSOR_LEFT_THROTTLE_POS:0.5000")!, raw).Detents!.Single(), 4);
     Assert.Contains("throttle_AB_detentPos", AircraftProfiles.Params("Mirage-F1CE", 0));
   }
@@ -295,6 +296,21 @@ public class TelemetryTests
     Assert.Equal(0, values.BrakeRight);
   }
 
+  [Theory]
+  [InlineData("Su-25")]
+  [InlineData("Su-25T")]
+  public void TheSu25ReadsItsRudderFromThePositionParamInPercent(string aircraft)
+  {
+    var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 BASE_SENSOR_RUDDER_NORMED:0.0000 BASE_SENSOR_RUDDER_POS:-50.0000")!;
+    var raw = new ControlValues(null, null, 0.9, [null], 0.6, 0.4, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(0.25, values.Rudder!.Value, 4);
+    Assert.Equal(0.6, values.Roll!.Value, 4);
+    Assert.Null(values.BrakeLeft);
+  }
+
   [Fact]
   public void TheMig21DrawsItsStickFromTheCockpitAndItsThrottleFromYourController()
   {
@@ -340,6 +356,7 @@ public class TelemetryTests
   [InlineData("MiG-29S")]
   [InlineData("OH58D")]
   [InlineData("SA342L")]
+  [InlineData("Su-25T")]
   public void AircraftWithoutReadableBrakesDrawNone(string aircraft)
   {
     var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 leftWheelBrakePedalPos:0.0000")!;

@@ -20,6 +20,8 @@ internal sealed class ProfileCheck
     if (state is null || session is null) return;
     Range("wheel brakes value (LoGetMechInfo)", state.Value("wbrake"));
     Range("wheel brakes status (LoGetMechInfo)", state.Value("wbrakestatus"));
+    Range("flaps value (LoGetMechInfo)", state.Value("flaps"));
+    Range("gear value (LoGetMechInfo)", state.Value("gear"));
     if (AircraftProfiles.ParkingBrake(state.Aircraft, state.Seat) is { } parking && state.Args.TryGetValue(parking.Arg, out var parkingValue)) Range($"parking brake arg {parking.Arg}", parkingValue);
 
     Range("stick trim X (FFB neutral)", AircraftProfiles.Trim.Roll.Raw(state));

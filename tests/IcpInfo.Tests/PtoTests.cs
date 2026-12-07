@@ -137,9 +137,9 @@ public class PtoTests
   }
 
   [Fact]
-  public void EveryMig29UsesTheFlamingCliffsLamps()
+  public void TheMig29sAndSu25sUseTheFlamingCliffsLamps()
   {
-    Assert.All(new[] { "MiG-29A", "MiG-29G", "MiG-29S" }, aircraft => Assert.Same(AircraftProfiles.PanelLamps("A-10A", 0), AircraftProfiles.PanelLamps(aircraft, 0)));
+    Assert.All(new[] { "MiG-29A", "MiG-29G", "MiG-29S", "Su-25", "Su-25T", "Su-27", "J-11A" }, aircraft => Assert.Same(AircraftProfiles.PanelLamps("A-10A", 0), AircraftProfiles.PanelLamps(aircraft, 0)));
   }
 
   [Theory]

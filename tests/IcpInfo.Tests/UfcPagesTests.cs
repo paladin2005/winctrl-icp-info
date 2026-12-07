@@ -262,7 +262,11 @@ public class UfcPagesTests
   [InlineData("MiG-29A")]
   [InlineData("MiG-29G")]
   [InlineData("MiG-29S")]
-  public void TheMig29ShowsItsFuelInKilograms(string aircraft)
+  [InlineData("Su-25")]
+  [InlineData("Su-25T")]
+  [InlineData("Su-27")]
+  [InlineData("J-11A")]
+  public void RussianFlamingCliffsJetsShowTheirFuelInKilograms(string aircraft)
   {
     Assert.Equal("3380", Page(aircraft, "fuel 3380.4000")["UFC_OptionDisplay1"]);
   }
