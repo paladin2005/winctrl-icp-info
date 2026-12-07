@@ -25,13 +25,15 @@ public class SignLearnerTests
     Assert.Equal(physical, values.Roll!.Value, 3);
   }
 
-  [Fact]
-  public void KnownModulesStartReversedWithoutAStore()
+  [Theory]
+  [InlineData("Mi-24P")]
+  [InlineData("CH-47Fbl1")]
+  public void KnownModulesStartReversedWithoutAStore(string aircraft)
   {
     var learner = new SignLearner();
-    var state = DcsState.Parse("icpinfo 1\naircraft Mi-24P\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.0000")!;
+    var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.0000")!;
 
-    learner.Observe("Mi-24P seat 0", DcsControls.Profile(state, false), state, _ => null);
+    learner.Observe($"{aircraft} seat 0", DcsControls.Profile(state, false), state, _ => null);
 
     Assert.Contains("roll", learner.Flipped);
     Assert.Contains("pitch", learner.Flipped);

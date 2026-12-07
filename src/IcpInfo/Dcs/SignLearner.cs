@@ -25,6 +25,7 @@ internal sealed class SignLearner(string? storePath = null)
     ["Mi-24P"] = ["pitch", "roll"],
     ["Mi-8MT"] = ["pitch", "roll"],
     ["Bf-109K-4"] = ["pitch", "roll"],
+    ["CH-47Fbl1"] = ["pitch", "roll"],
   };
 
   private readonly Dictionary<string, Correlation> _correlations = [];

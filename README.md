@@ -276,11 +276,12 @@ Some aircraft have their own profile in ICP Info (which cockpit animation drives
 | UH-1H | Own profile | Collective |
 | Mi-24P | Generic values | Collective, parking brake "B", trim "x" |
 | Mi-8MTV2 | Generic values | Collective, parking brake "B" |
+| CH-47F | Generic values | |
 | P-51D, TF-51D, P-47D | Own profiles | Parking brake "B" |
 | Fw 190 A-8, Fw 190 D-9 | Generic values | |
 | Bf 109 K-4 | Generic values | Stabilizer trim |
 
-Some modules publish their generic values with the stick reversed. The ones in the table (Fw 190, Mi-24P, Mi-8MTV2, Bf 109 K-4) are already known. For other modules ICP Info learns it during a flight by comparing DCS with your own controllers, and remembers it for the next flights in `IcpInfo.learned.json`.
+Some modules publish their generic values with the stick reversed. The ones in the table (Fw 190, Mi-24P, Mi-8MTV2, CH-47F, Bf 109 K-4) are already known. For other modules ICP Info learns it during a flight by comparing DCS with your own controllers, and remembers it for the next flights in `IcpInfo.learned.json`.
 
 The trim "x" and the pedal trim tick come from DCS's force feedback centre, so they show in every aircraft that publishes it, sometimes even where DCS's own box does not draw them (the Mi-24P, for example).
 
