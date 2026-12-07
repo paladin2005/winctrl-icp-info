@@ -147,6 +147,7 @@ internal static class AircraftProfiles
   private static readonly GaugeScale K4FuelLitres = new([0, 100, 150, 200, 250, 300, 350, 400], [0, 0.07, 0.175, 0.31, 0.52, 0.73, 0.88, 1]);
   private static readonly GaugeScale F5FuelPounds = new([0, 2500], [0, 1]);
   private static readonly GaugeScale F86FuelPounds = new([0, 100, 500, 1000, 2000, 3000, 3200], [0, 0.012, 0.141, 0.31, 0.625, 0.938, 1]);
+  private static readonly GaugeScale CorsairFuelGallons = new([0, 20, 40, 60, 80, 100, 120, 160, 200, 230], [0, 0.11, 0.214, 0.284, 0.358, 0.48, 0.618, 0.761, 0.912, 1]);
 
   private static readonly UfcField[] UfcLayout =
   [
@@ -175,6 +176,7 @@ internal static class AircraftProfiles
     (Name("^Bf-109K-4"), null, new(null, UfcLayout, UfcPages.FuelGauge(K4FuelLitres, 33), [33])),
     (Name("^F-5E"), null, new(null, UfcLayout, UfcPages.FuelGauge(F5FuelPounds, 22, 23), [22, 23])),
     (Name("^F-86F"), null, new(null, UfcLayout, UfcPages.FuelGauge(F86FuelPounds, 22), [22])),
+    (Name("^F4U-1D"), null, new(null, UfcLayout, UfcPages.FuelGauge(CorsairFuelGallons, 7), [7])),
     (Name("^F-4E"), null, new(null, UfcLayout, UfcPages.FuelCounter((722, 10000), (721, 1000), (720, 100), (719, 10)), [722, 721, 720, 719])),
   ];
 
@@ -221,6 +223,7 @@ internal static class AircraftProfiles
     (Name("^CH-47F"), null, [new(4, 1394), new(4, 1392)]),
     (Name("^F-5E"), null, [new(PtoProtocol.GearHandleLight, 96, LampKind.Dimmer), new(4, 169), new(12, 54), new(15, 53), new(14, 55), new(11, 51, Threshold: 0.01), new(17, 90)]),
     (Name("^F-86F"), null, [new(PtoProtocol.GearHandleLight, 222, LampKind.Dimmer), new(4, 615), new(4, 616), Mech(12, "gear", threshold: 0.98), Mech(15, "gear", threshold: 0.98), Mech(14, "gear", threshold: 0.98), Mech(11, "flaps", threshold: 0.02)]),
+    (Name("^F4U-1D"), null, [Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 257, Threshold: 0.98), new(15, 457, Threshold: 0.98), new(14, 357, Threshold: 0.98), Mech(11, "flaps", threshold: 0.02), new(11, 107, Threshold: 0.02), new(17, 202, Threshold: -0.5)]),
     (Name("^F-4E"), null, [new(PtoProtocol.GearHandleLight, 66, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(4, 218), new(12, 51, Threshold: 0.75), new(15, 52, Threshold: 0.75), new(14, 50, Threshold: 0.75), new(11, 226, Threshold: 0.02), new(17, 2578)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),

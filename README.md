@@ -218,6 +218,10 @@ Option 1 shows the fuel in pounds: the sum of the two needles of the cockpit's f
 
 Option 1 shows the fuel in pounds, read from the cockpit's own fuel gauge (0 to 3,200 lb), so it is what the needle shows. Flown: it matches the cockpit.
 
+### F4U-1D Corsair
+
+Option 1 shows the fuel in US gallons, read from the cockpit's main tank gauge (0 to 230 gallons), so it is what the needle shows. Flown: it matches the cockpit.
+
 ### F-4E
 
 Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
@@ -262,6 +266,7 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | CH-47F | CAUTION (master caution, from either pilot's lamp, in any seat). No flaps, fixed gear. |
 | F-5E, F-5E FC | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (the flap indicator out of the up position), HOOK (the hook light). Flown: all of them follow the cockpit. |
 | F-86F FC | CAUTION (the FWD and AFT fire warning lights: it has no master caution), gear handle (its gear unsafe light), NOSE, LEFT and RIGHT (gear down), FLAPS (flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
+| F4U-1D Corsair | gear handle (red while the gear moves), NOSE (the tail wheel), LEFT and RIGHT (the module's gear leg positions, down), FLAPS (flaps out of the up position), HOOK (the hook handle down). No master caution or warning lamp, so no CAUTION. Flown: all of them follow the cockpit. |
 | F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |

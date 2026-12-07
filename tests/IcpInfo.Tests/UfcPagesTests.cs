@@ -150,6 +150,15 @@ public class UfcPagesTests
   }
 
   [Theory]
+  [InlineData("F4U-1D", "1.0000", "230")]
+  [InlineData("F4U-1D_CW", "0.4800", "100")]
+  [InlineData("F4U-1D", "0.0000", "0")]
+  public void TheCorsairShowsTheGallonsOfItsMainTankGauge(string aircraft, string needle, string text)
+  {
+    Assert.Equal(text, Page(aircraft, $"lamps 7:{needle}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
   [InlineData("722:0.0000 721:0.5000 720:0.4000 719:0.8000", "5480")]
   [InlineData("722:0.1000 721:0.2000 720:0.5000 719:0.3000", "12K")]
   public void ThePhantomShowsItsFuelCounter(string drums, string text)
