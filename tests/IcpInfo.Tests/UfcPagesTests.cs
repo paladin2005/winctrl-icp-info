@@ -140,6 +140,16 @@ public class UfcPagesTests
   }
 
   [Theory]
+  [InlineData("0.3100", "1000")]
+  [InlineData("0.4675", "1500")]
+  [InlineData("1.0000", "3200")]
+  [InlineData("-0.2000", "0")]
+  public void TheSabreShowsThePoundsOfItsFuelGauge(string needle, string text)
+  {
+    Assert.Equal(text, Page("F-86F_FC", $"lamps 22:{needle}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
   [InlineData("722:0.0000 721:0.5000 720:0.4000 719:0.8000", "5480")]
   [InlineData("722:0.1000 721:0.2000 720:0.5000 719:0.3000", "12K")]
   public void ThePhantomShowsItsFuelCounter(string drums, string text)

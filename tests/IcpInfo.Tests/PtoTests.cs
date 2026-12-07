@@ -217,6 +217,27 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Theory]
+  [InlineData("lamps 615:1.0000 616:0.0000", 4, 1)]
+  [InlineData("lamps 615:0.0000 616:1.0000", 4, 1)]
+  [InlineData("lamps 222:1.0000", 1, 255)]
+  [InlineData("gear 1.0000", 15, 1)]
+  [InlineData("gear 1.0000", 12, 1)]
+  [InlineData("gear 1.0000", 14, 1)]
+  [InlineData("gear 0.5000", 12, 0)]
+  [InlineData("gear 0.0000", 14, 0)]
+  [InlineData("lamps 39:1.0000 40:1.0000 41:1.0000", 12, 0)]
+  [InlineData("flaps 0.5000", 11, 1)]
+  [InlineData("flaps 0.0000", 11, 0)]
+  public void TheSabreLightsFollowItsCockpit(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("F-86F_FC", 0)!, State("F-86F_FC", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
   [Fact]
   public void ValueLampsAskDcsForNoCockpitArgs()
   {
