@@ -229,6 +229,23 @@ public class TelemetryTests
   }
 
   [Theory]
+  [InlineData("F-86F_FC", "args 71:1.0000 74:1.0000 500:-1.0000 104:0.5000 215:0.3000", 1, 1, 0, 0.5, 0.3)]
+  [InlineData("MiG-15bis_FC", "args 192:1.0000 191:-1.0000 211:-1.0000 205:0.5000 121:0.3000", 1, 1, 0, 0.5, 0.3)]
+  public void TheFlamingCliffsSabreAndMigUseTheirCockpitArguments(string aircraft, string args, double roll, double pitch, double rudder, double throttle, double brake)
+  {
+    var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\n{args}")!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(roll, values.Roll);
+    Assert.Equal(pitch, values.Pitch);
+    Assert.Equal(rudder, values.Rudder);
+    Assert.Equal(throttle, values.Throttles.Single());
+    Assert.Equal(brake, values.BrakeLeft);
+  }
+
+  [Theory]
   [InlineData(0.2, 0)]
   [InlineData(0.4, 0.415)]
   [InlineData(0.6, 0.83)]

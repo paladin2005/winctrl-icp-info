@@ -170,6 +170,16 @@ public class UfcPagesTests
   }
 
   [Theory]
+  [InlineData("0.0470", "0")]
+  [InlineData("0.0200", "0")]
+  [InlineData("0.5200", "400")]
+  [InlineData("1.0000", "1050")]
+  public void TheMig15ShowsTheLitresOfItsFuelGauge(string needle, string text)
+  {
+    Assert.Equal(text, Page("MiG-15bis_FC", $"lamps 47:{needle}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
   [InlineData("F4U-1D", "1.0000", "230")]
   [InlineData("F4U-1D_CW", "0.4800", "100")]
   [InlineData("F4U-1D", "0.0000", "0")]
