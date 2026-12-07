@@ -5,14 +5,16 @@ A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP)
 - In any DCS aircraft it shows a controls indicator like DCS's own Ctrl+Enter box (stick, rudder, throttles, collective, toe brakes) plus some flight data (speed, altitude, heading, G and more).
 - In the DCS F-16C it shows the real cockpit DED, so SimAppPro does not need to run.
 - Outside DCS it shows where your own controllers are.
-- If you also have a WinWing CarrierAce UFC, in the DCS F/A-18C it shows the cockpit UFC on it (scratchpad, options and comm channels), also without SimAppPro, and in the AH-64D it shows the fuel.
-- If you have a WinWing CarrierAce PTO 2, in the DCS F/A-18C its lamps follow the cockpit (master caution, jettison stations, gear, flaps, hook), and in some other aircraft its gear lights too, also without SimAppPro.
+- If you also have a WinWing CarrierAce UFC: in the DCS F/A-18C it shows the cockpit UFC (scratchpad, options and comm channels), in the F-16C the fuel and an open speedbrake, and in about 30 other modules the fuel. No SimAppPro needed.
+- If you have a WinWing CarrierAce PTO 2: in the DCS F/A-18C its lamps follow the cockpit like with SimAppPro, and in about 30 other modules they show the master caution, flaps, gear and hook. No SimAppPro needed either.
 
 ![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
 
 No window, no installer, no service and no startup entry. You run one exe, it sits in the notification area, and everything is set in one settings file. It uses about 16 MB of RAM, about half a percent of one CPU core, and no GPU.
 
 > ICP Info is a free community tool. It is not made by or affiliated with WinWing or Eagle Dynamics.
+
+What changed in each version: [CHANGELOG](CHANGELOG.md).
 
 ## Contents
 
@@ -108,7 +110,7 @@ Right-click (or left-click) the tray icon:
 
 | Item | What it does |
 |---|---|
-| `ICP Info 0.1.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
+| `ICP Info 0.2.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
 | `UFC: ...` | Only when a UFC is connected: the aircraft while it shows its page (`FA-18C`, `AH-64D`), `No page in the ...` in an aircraft without one, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | `PTO2: ...` | The same for the PTO 2 lamps, only when a PTO 2 is connected: the aircraft while it drives the lamps, `No lamps in the ...` in an aircraft without them, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | **Auto (DCS data when flying)** | Mode: DCS data while you fly, your controllers the rest of the time. The default. |
@@ -132,7 +134,7 @@ The mode you pick is saved in the settings file. Controllers and the ICP can be 
 ICP Info also pauses by itself (blank screen):
 
 - while a program from `pauseWhileRunning` runs (Falcon BMS by default, where SimAppPro drives the DED),
-- in the DCS F-16C while SimAppPro runs, so the two never fight over the screen (the same for the UFC in the F/A-18C),
+- in the DCS F-16C while SimAppPro runs, so the two never fight over the screen (the UFC and the PTO 2 are left to SimAppPro too while it runs),
 - in the DCS aircraft listed in `pauseInAircraft` (none by default).
 
 ## DCS telemetry
@@ -190,93 +192,34 @@ Falcon BMS: SimAppPro still draws the DED there, and ICP Info pauses while `Falc
 
 With a WinWing CarrierAce UFC connected, its displays show a page for the aircraft you fly. Everything comes from DCS with the DCS export, like the F-16C DED, so install that first. The UFC works in every mode, because it has nothing else to show.
 
-### F/A-18C
+- **F/A-18C:** the cockpit UFC itself: the scratchpad (two letters and seven digits), the five option windows with their selection colons, and the COMM 1 and COMM 2 channels.
+- **F-16C:** option 1 shows the fuel totalizer of the cockpit's fuel quantity indicator, in pounds, external tanks included: the same number as in the cockpit. While the speedbrake is open, the scratchpad shows `SB` and how far it is open in percent (for example `SB 45`), so an open speedbrake is hard to miss.
+- **The aircraft in the table below:** option 1 shows the fuel, and everything else stays blank. I tried busier pages first (in the Apache one like [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) by Wostg and ANDR0ID, with radar altitude, heading and speed), but in flight they were more distracting than useful.
 
-The cockpit UFC itself: the scratchpad (two letters and seven digits), the five option windows with their selection colons, and the COMM 1 and COMM 2 channels.
+| Aircraft | Fuel in option 1 |
+|---|---|
+| A-10A, F-15C | Total fuel, in pounds |
+| A-10C, A-10C II, AV-8B, AH-64D, CH-47F | Internal fuel, in pounds |
+| Bf 109 K-4 | Litres, from its fuel gauge (0 to 400) |
+| F-4E | Its fuel counter, in pounds |
+| F-5E, F-5E FC | Pounds, the two needles of its fuel gauge added up |
+| F-86F FC | Pounds, from its fuel gauge |
+| F4U-1D Corsair | US gallons, from its main tank gauge |
+| Fw 190 A-8, Fw 190 D-9 | Total fuel, in kilograms (its gauge shows one tank at a time) |
+| Ka-50, Ka-50 III | Internal fuel, in kilograms |
+| Mi-24P, Mi-8MTV2 | Total fuel, in kilograms |
+| MiG-15bis FC, MiG-21bis | Litres, from its fuel gauge |
+| MiG-29A, MiG-29G, MiG-29S, Su-25, Su-25T, Su-27, J-11A, Su-33 | Total fuel, in kilograms |
+| Mirage F1 (CE, EE, BE) | Its fuel remaining counter |
+| Mosquito FB Mk VI | Imperial gallons, its six tank gauges added up |
+| OH-58D Kiowa Warrior | Total fuel, in pounds |
+| P-47D (all variants) | US gallons, its main and auxiliary tank gauges added up |
+| P-51D, TF-51D | US gallons, its tank gauges added up |
+| SA342 Gazelle (all variants) | Litres, from its fuel gauge (0 to 500) |
+| Spitfire LF Mk IX (and CW) | Total fuel, in pounds (its own gauge only reads while its button is pressed) |
+| UH-1H | Pounds, from its fuel gauge |
 
-### AH-64D
-
-The Apache has no UFC, and in it you hardly look at one, so ICP Info keeps it quiet: option 1 shows the internal fuel in pounds, and everything else stays blank. A first page like the one of [Universal UFC](https://github.com/llamaXc/winwing-ufc-addon) (by Wostg and ANDR0ID), with radar altitude, heading, speed and more, was too busy in flight. This page is new.
-
-### A-10A, A-10C, A-10C II, AV-8B, CH-47F, F-15C
-
-Option 1 shows the fuel in pounds (in the A-10C, A-10C II, AV-8B and CH-47F only the internal fuel), everything else stays blank. The MiG-29A, MiG-29G and MiG-29S (Flaming Cliffs) show their total fuel the same way, in kilograms (flown in the MiG-29A), and so do the Su-25 and Su-25T, the Su-27 and J-11A, and the Su-33.
-
-### F-16C
-
-Option 1 shows the fuel totalizer of the cockpit's fuel quantity indicator, in pounds, external tanks included: the same number as in the cockpit. While the speedbrake is open, the scratchpad shows `SB` and how far it is open in percent (for example `SB 45`), so an open speedbrake is hard to miss; closed, the scratchpad stays blank.
-
-### Bf 109 K-4
-
-Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge (0 to 400 litres), so it is what the needle shows.
-
-### F-5E, F-5E FC
-
-Option 1 shows the fuel in pounds: the sum of the two needles of the cockpit's fuel quantity indicator (left and right, 0 to 2,500 lb each). Flown: it matches the cockpit.
-
-### F-86F FC
-
-Option 1 shows the fuel in pounds, read from the cockpit's own fuel gauge (0 to 3,200 lb), so it is what the needle shows. Flown: it matches the cockpit.
-
-### F4U-1D Corsair
-
-Option 1 shows the fuel in US gallons, read from the cockpit's main tank gauge (0 to 230 gallons), so it is what the needle shows. Flown: it matches the cockpit.
-
-### Fw 190 A-8, Fw 190 D-9
-
-Option 1 shows the total fuel in kilograms, as DCS publishes it (the cockpit gauge shows one tank at a time). Flown: it matches DCS's fuel.
-
-### Ka-50, Ka-50 III
-
-Option 1 shows the internal fuel in kilograms, like the cockpit. Flown in the Ka-50 III.
-
-### Mi-24P, Mi-8MTV2
-
-Option 1 shows the total fuel in kilograms, as DCS publishes it (the cockpit gauges have a tank selector). Flown in both: it matches DCS's fuel.
-
-### MiG-15bis FC
-
-Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge, so it is what the needle shows. Flown: it matches the cockpit.
-
-### MiG-21bis
-
-Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge (0 to 6,000 litres), so it is what the needle shows. Flown: it matches the cockpit.
-
-### Mirage F1 (CE, EE, BE)
-
-Option 1 shows the cockpit's fuel remaining counter: the same number as in the cockpit. Flown: it matches the cockpit.
-
-### Mosquito FB Mk VI
-
-Option 1 shows the fuel in imperial gallons: the sum of its six tank gauges, each on its own scale. Flown: it matches the cockpit.
-
-### OH-58D Kiowa Warrior
-
-Option 1 shows the total fuel in pounds, as DCS publishes it. Flown.
-
-### P-47D (all variants)
-
-Option 1 shows the fuel in US gallons: the main and auxiliary tank gauges added up. Flown: it matches the cockpit.
-
-### P-51D, TF-51D
-
-Option 1 shows the fuel in US gallons: its tank gauges added up (left and right wing, plus the fuselage tank in the P-51D; the TF-51D has none). Flown in the P-51D.
-
-### SA342 Gazelle (all variants)
-
-Option 1 shows the fuel in litres, read from the cockpit's fuel gauge (0 to 500 litres), so it is what the needle shows. Flown: it matches the cockpit.
-
-### Spitfire LF Mk IX (and CW)
-
-Option 1 shows the total fuel in pounds, as DCS publishes it (the cockpit's fuel gauge only reads while its button is pressed). Flown.
-
-### UH-1H
-
-Option 1 shows the fuel in pounds, read from the cockpit's fuel gauge (0 to 1,580 lb), so it is what the needle shows. Flown: it matches the cockpit.
-
-### F-4E
-
-Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
+"From its fuel gauge" or "counter" means the number is what the cockpit shows. "Total fuel" is what DCS reports for the aircraft, used where the cockpit has no single gauge for it.
 
 ### Fuel
 
@@ -290,7 +233,7 @@ The option window has four characters and cannot draw a dot, so from 10,000 up t
 
 The UFC has segment displays, not a screen, so it shows only what its segments can draw, the same characters as SimAppPro. Only the UFC + HUD set (USB id `4098:BEDE`) has been tried. Other UFC models are not supported yet.
 
-I have flown the F/A-18C page with my UFC + HUD and it matches the cockpit. It is still new: if something looks different from the cockpit, please report it (see [Troubleshooting](#troubleshooting)).
+I have flown every page here with my UFC + HUD, except the TF-51D and the older Ka-50, which share their page with the P-51D and the Ka-50 III. If something looks different from the cockpit, please report it (see [Troubleshooting](#troubleshooting)).
 
 ## The PTO 2 lamps
 
@@ -306,49 +249,51 @@ With a WinWing CarrierAce PTO 2 connected, in the DCS F/A-18C its lamps follow t
 | Gear handle | The light in the landing gear handle |
 | JETT | On while the instrument panel lights are on (the INST PNL knob), as SimAppPro does |
 
-Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
+In other aircraft ICP Info follows one rule everywhere, with what each cockpit has:
+
+- **CAUTION:** the master caution, or the nearest warning light when the aircraft has none (named in the table).
+- **FLAPS:** on while the flaps are out of the up position.
+- **Gear handle:** the aircraft's own gear warning light, and red while the gear moves.
+- **NOSE, LEFT, RIGHT:** the gear down lights. In tail draggers NOSE is the tail wheel.
+- **HOOK:** on while the hook is down.
 
 | Aircraft | PTO 2 lamps |
 |---|---|
-| F-16C | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights) and HOOK. No FLAPS: it has no flap lever, and DCS's flaps value is always on in the F-16C |
-| A-10C, A-10C II | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (flaps out of the up position) |
-| AV-8B | CAUTION (master caution), gear handle, NOSE (nose gear) and LEFT and RIGHT (the outrigger wheels), FLAPS (flaps out of the up position). The main gear has no lamp on the PTO 2. |
-| AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution) and LO, LI, RI, RO (the jettison select lights of the four wing pylons), both flown. The gear is fixed, so no gear lamps. |
-| Bf 109 K-4 | CAUTION (its fuel reserve warning lamp, the only warning lamp it has), FLAPS (flaps out of the up position), gear handle (red while the gear moves), LEFT and RIGHT (its two green gear lamps), NOSE (the tail wheel down). |
-| CH-47F | CAUTION (master caution, from either pilot's lamp, in any seat). No flaps, fixed gear. |
-| F-5E, F-5E FC | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (the flap indicator out of the up position), HOOK (the hook light). Flown: all of them follow the cockpit. |
-| F-86F FC | CAUTION (the FWD and AFT fire warning lights: it has no master caution), gear handle (its gear unsafe light), NOSE, LEFT and RIGHT (gear down), FLAPS (flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
-| F4U-1D Corsair | gear handle (red while the gear moves), NOSE (the tail wheel), LEFT and RIGHT (the module's gear leg positions, down), FLAPS (flaps out of the up position), HOOK (the hook handle down). No master caution or warning lamp, so no CAUTION. Flown: all of them follow the cockpit. |
-| Fw 190 A-8, Fw 190 D-9 | CAUTION (the two fuel low warning lamps: no master caution), gear handle (red while the gear moves), LEFT and RIGHT (the green gear down lamps), NOSE (the tail wheel down), FLAPS (the takeoff or landing flaps lamp). Flown in both: all of them follow the cockpit. |
-| Ka-50, Ka-50 III | CAUTION (master caution), gear handle (the EXTEND GEAR warning light, and red while the gear moves), NOSE, LEFT and RIGHT (the three green gear down lamps). No flaps, no hook. Flown in the Ka-50 III: all of them follow the cockpit (the Ka-50 has the same lamps). |
-| Mi-24P (pilot and operator, each seat its own gear lamps) | CAUTION (the FIRE warning light: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (the green gear down lamps). No flaps, no hook. Flown: all of them follow the cockpit. |
-| Mi-8MTV2 | CAUTION (the FIRE warning light: no master caution). Fixed gear, no flaps, no hook. Flown. |
-| MiG-15bis FC | CAUTION (the fire warning light: no master caution), gear handle (the EXTEND GEARS warning light, and red while the gear moves), LEFT, NOSE and RIGHT (the gear extended lamps), FLAPS (the flaps extended lamp). No hook. Flown: all of them follow the cockpit. |
-| MiG-21bis | CAUTION (the SORC central warning light), gear handle (the CHECK GEAR light, and red while the gear moves), NOSE, LEFT and RIGHT (the green gear down lamps), FLAPS (the flaps light, or the flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
-| Mirage F1 (CE, EE, BE) | CAUTION (the two PANNE master failure lights), gear handle (the U/C TRAIN warning light, and red while the gear moves), LEFT, NOSE and RIGHT (the green gear down lights), FLAPS (flaps out of the up position). No hook in the module. Flown: all of them follow the cockpit. |
-| Mosquito FB Mk VI | CAUTION (the two fuel pressure warning lights: no master caution), gear handle (red while the gear moves), LEFT and RIGHT (the green undercarriage down lights), NOSE (the tail wheel down), FLAPS (the flaps gauge out of the up position). No hook. Flown: all of them follow the cockpit. |
-| OH-58D Kiowa Warrior | None: no gear, flaps or hook, and its warnings and cautions only show on its multi-function display, drawn by the module's own code, which DCS does not publish. |
-| P-47D (D-30, D-30 bl1, D-40) | CAUTION (the fuel level warning and the turbo overspeed lights: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its one green light: all the gear down and locked), FLAPS (flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
-| P-51D, TF-51D | gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its one green light: all the gear down and locked), FLAPS (flaps out of the up position). No warning lamps, so no CAUTION. No hook. Flown in the P-51D: all of them follow the cockpit. |
-| SA342 Gazelle (M, L, Minigun) | CAUTION (the red ALARME warning light). Skids, no flaps, no hook. Flown. |
-| Spitfire LF Mk IX (and CW) | CAUTION (the fuel pressure warning light: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its green gear DOWN light; the tail wheel is fixed), FLAPS (flaps down). No hook. Flown: all of them follow the cockpit. |
-| UH-1H | CAUTION (master caution). Skids, no flaps, no hook. Flown. |
-| F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
-| MiG-29A, MiG-29G, MiG-29S (Flaming Cliffs) | The same as the A-10A. No hook. Flown in the MiG-29A. |
-| Su-25, Su-25T (Flaming Cliffs) | The same as the A-10A. No hook. Flown. |
-| Su-27, J-11A (Flaming Cliffs) | The same as the A-10A. No hook. Flown in the Su-27. |
-| Su-33 (Flaming Cliffs) | The same as the A-10A, plus HOOK (the hook out of its stowed position). Flown. |
-| F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
-| A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
+| F-16C | CAUTION, gear handle, NOSE, LEFT, RIGHT, HOOK. No FLAPS: it has no flap lever, and DCS's flaps value is always on in the F-16C |
+| A-10C, A-10C II | CAUTION, gear handle, NOSE, LEFT, RIGHT, FLAPS |
+| AV-8B | CAUTION, gear handle, NOSE (nose gear), LEFT and RIGHT (the outrigger wheels), FLAPS. The main gear has no lamp on the PTO 2 |
+| AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION, and LO, LI, RI, RO for the jettison select lights of the four wing pylons. Fixed gear |
+| Bf 109 K-4 | CAUTION (its fuel reserve lamp, its only warning lamp), gear handle, NOSE, LEFT, RIGHT, FLAPS |
+| CH-47F | CAUTION (from either pilot's lamp). Fixed gear, no flaps |
+| F-4E | CAUTION, gear handle, NOSE, LEFT, RIGHT (the gear windows show the wheel), FLAPS, HOOK |
+| F-5E, F-5E FC | CAUTION, gear handle, NOSE, LEFT, RIGHT, FLAPS, HOOK |
+| F-86F FC | CAUTION (its fire warning lights), gear handle (its gear unsafe light), NOSE, LEFT, RIGHT, FLAPS |
+| F4U-1D Corsair | Gear handle, NOSE, LEFT, RIGHT, FLAPS, HOOK (the hook handle down). No warning lamp, so no CAUTION |
+| Fw 190 A-8, Fw 190 D-9 | CAUTION (its fuel low lamps), gear handle, NOSE, LEFT, RIGHT, FLAPS |
+| Ka-50, Ka-50 III | CAUTION, gear handle (its EXTEND GEAR light), NOSE, LEFT, RIGHT |
+| Mi-24P (pilot and operator, each seat its own gear lamps) | CAUTION (its FIRE light), gear handle, NOSE, LEFT, RIGHT |
+| Mi-8MTV2 | CAUTION (its FIRE light). Fixed gear |
+| MiG-15bis FC | CAUTION (its fire light), gear handle (its EXTEND GEARS light), NOSE, LEFT, RIGHT, FLAPS |
+| MiG-21bis | CAUTION (its SORC central warning light), gear handle (its CHECK GEAR light), NOSE, LEFT, RIGHT, FLAPS |
+| Mirage F1 (CE, EE, BE) | CAUTION (its PANNE lights), gear handle (its U/C TRAIN light), NOSE, LEFT, RIGHT, FLAPS. The module has no hook |
+| Mosquito FB Mk VI | CAUTION (its fuel pressure lights), gear handle, NOSE, LEFT, RIGHT, FLAPS |
+| OH-58D Kiowa Warrior | None: skids, no flaps or hook, and its warnings only show on its display, which DCS does not publish |
+| P-47D (all variants) | CAUTION (its fuel level and turbo overspeed lights), gear handle, NOSE, LEFT, RIGHT (its one green light), FLAPS |
+| P-51D, TF-51D | Gear handle, NOSE, LEFT, RIGHT (its one green light), FLAPS. No warning lamp, so no CAUTION |
+| SA342 Gazelle (all variants) | CAUTION (its ALARME light). Skids |
+| Spitfire LF Mk IX (and CW) | CAUTION (its fuel pressure light), gear handle, NOSE, LEFT, RIGHT, FLAPS |
+| UH-1H | CAUTION. Skids |
+| A-10A, F-15C, MiG-29A, MiG-29G, MiG-29S, Su-25, Su-25T, Su-27, J-11A (Flaming Cliffs) | CAUTION (DCS's master warning), gear handle, NOSE, LEFT, RIGHT, FLAPS. No HOOK in the F-15C: DCS has no command to lower its hook |
+| Su-33 (Flaming Cliffs) | The same, plus HOOK |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |
 
-SimAppPro lights only the gear handle in these aircraft. The master caution, the green gear lights and the F-16C hook are an ICP Info extra. I have flown the F-16C, the A-10C II and the AV-8B with them: the master caution (blinking too), the gear handle, the green gear lights and the F-16C hook follow the cockpit. If one looks wrong, please report it.
+SimAppPro lights only the gear handle in the F-16C, A-10C, AV-8B, JF-17 and Mirage 2000C, and nothing in the other aircraft. Everything else in this table is an ICP Info extra.
+
+I have flown every aircraft in the table with my PTO 2, except the JF-17 and the Mirage 2000C. The TF-51D, the older Ka-50 and the J-11A share their lamps with the P-51D, the Ka-50 III and the Su-27. In the A-10A the master caution is not confirmed: it did not light with an engine shut down. If a lamp looks wrong, please report it.
 
 It reads the cockpit lamps with the DCS export, so install that first. Like the UFC, it works in every mode, leaves the PTO 2 alone while SimAppPro runs, and turns the lamps off in other aircraft, when you pause ICP Info and when you exit it.
 
-ICP Info only switches the lamps on and off. It never changes the PTO 2's brightness settings (the panel backlight and the lamp brightness you set in SimAppPro, which the PTO 2 keeps), and it saves nothing in the panel.
-
-I have flown it in the F/A-18C with my PTO 2 and every lamp follows the cockpit. The original PTO (the first version) is not supported: I don't have one.
+ICP Info only switches the lamps on and off. It never changes the PTO 2's brightness settings (the panel backlight and the lamp brightness you set in SimAppPro, which the PTO 2 keeps), and it saves nothing in the panel. The original PTO (the first version) is not supported: I don't have one.
 
 ## Aircraft
 
@@ -388,7 +333,7 @@ The trim "x" and the pedal trim tick come from DCS's force feedback centre, so t
 
 ### Aircraft not tested yet
 
-I have tested ICP Info with many modules, and it works well in them, but not with all of them. I also don't own every DCS module: for example the F-14, the Mirage 2000C and the AJS-37 Viggen, and most of the newest ones like the MiG-29A, the C-130J, the F-100 and the La-7. I don't know how ICP Info behaves in those.
+I have tested ICP Info with many modules, and it works well in them, but not with all of them. I also don't own every DCS module: for example the F-14, the Mirage 2000C and the AJS-37 Viggen, and most of the newest ones like the C-130J, the F-100 and the La-7. I don't know how ICP Info behaves in those.
 
 Most modules publish DCS's generic cockpit values, so there is a good chance they just work. If a module looks wrong (a cross that does not move or moves the wrong way, no throttle, wrong brakes, a `*` after the name), this is how you can help me add it. It takes a few minutes:
 
@@ -525,8 +470,8 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 - **Controllers.** DirectInput, polled at the refresh rate, with the same axis names DCS uses.
 - **DCS.** The export script sends a small text packet every 50 ms to ICP Info on 127.0.0.1. ICP Info tells the script which cockpit animations and cockpit values to read for the current aircraft, so the aircraft profiles live in the app and fixing one never needs a DCS file changed.
 - **The F-16C DED.** The script reads the DED text from DCS (`list_indication`) and places every field with the layout it builds from the F-16C module's own DED page scripts in your DCS folder.
-- **The PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
-- **The UFC.** In the F/A-18C the script reads the UFC's fields from DCS (`list_indication`, field by field); in the AH-64D ICP Info shows the fuel from the flight values. ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
+- **The PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read (in the Flaming Cliffs aircraft, which have no readable cockpit, DCS's gear, flaps and master warning values instead) and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
+- **The UFC.** In the F/A-18C the script reads the UFC's fields from DCS (`list_indication`, field by field); in the other aircraft ICP Info shows the fuel, read from the cockpit's own fuel gauges or counters where it can, else from DCS's fuel values. ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
 - **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
 
 ## License and credits
