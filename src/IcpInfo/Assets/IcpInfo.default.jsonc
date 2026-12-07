@@ -61,5 +61,24 @@
     "lines": [ "ias", "alt", "hdg", "g" ],
     "textRate": 4,
     "units": { "speed": "auto", "altitude": "auto", "verticalSpeed": "auto", "fuel": "auto" }
+  },
+
+  // DCS on more than one screen, for example with WinWing MFD screens: ICP Info writes its own DCS
+  // monitor setup and keeps the DCS window covering your screens, so SimAppPro's MFD setup is not needed.
+  // The tray menu's "DCS displays" > "Show displays" lists your screens and a block to copy here.
+  //   "check": "off": ICP Info does not look at or change any DCS file.
+  //            "warn": it checks and tells you in the tray menu, with "Fix now" there.
+  //            "fix": it also fixes the DCS files by itself while DCS is closed.
+  //   "gameScreen": the screen with the 3D view and the menus, as "x,y,widthxheight" in Windows
+  //            desktop pixels, for example "0,0,3840x2160".
+  //   "cockpitScreens": the other screens the DCS window covers, for example [ "0,2160,768x1024" ].
+  //   "viewports": where DCS draws each cockpit display, by its DCS name, for example
+  //            { "LEFT_MFCD": "8,2416,752x762" }. Several names can share a place: each aircraft
+  //            only uses its own (CENTER_MFCD in the F/A-18C, EHSI in the F-16C).
+  // Then choose "ICP Info" once in DCS, Options > System > Monitors, and save your options preset.
+  "dcsDisplays": {
+    "check": "off",
+    "cockpitScreens": [ ],
+    "viewports": { }
   }
 }

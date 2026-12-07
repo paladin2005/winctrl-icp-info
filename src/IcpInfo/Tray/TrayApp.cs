@@ -14,6 +14,8 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
   private const uint CommandInstallDcs = 4;
   private const uint CommandDiscover = 5;
   private const uint CommandRemoveDcs = 6;
+  private const uint CommandFixDisplays = 7;
+  private const uint CommandShowDisplays = 8;
   private const uint CommandExit = 9;
   private const uint CommandModeBase = 20;
 
@@ -87,6 +89,9 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
       case StatusChangedMessage:
         NotifyIcon(Native.NimModify);
         return 0;
+      case Native.WmDisplayChange:
+        _indicator.CheckDisplays();
+        return 0;
       case Native.WmClose:
         Native.DestroyWindow(window);
         return 0;
@@ -115,6 +120,8 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
       Append(menu, Native.MfString | Native.MfGrayed, 0, $"ICP Info {Program.Version}: {_indicator.Status}");
       if (_indicator.UfcStatus is { } ufcStatus) Append(menu, Native.MfString | Native.MfGrayed, 0, $"UFC: {ufcStatus}");
       if (_indicator.PtoStatus is { } ptoStatus) Append(menu, Native.MfString | Native.MfGrayed, 0, $"PTO2: {ptoStatus}");
+      var displays = _indicator.Displays;
+      if (displays is not null) Append(menu, Native.MfString | (displays.Warning ? 0 : Native.MfGrayed), 0, $"{(displays.Warning ? "⚠ " : "")}DCS displays: {displays.Status}");
       Append(menu, Native.MfSeparator, 0, null);
       for (var i = 0; i < AppSettings.Modes.Length; i++)
       {
@@ -139,6 +146,10 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
       }
 
       AppendSubmenu(menu, telemetryMenu, "DCS telemetry");
+      var displaysMenu = Native.CreatePopupMenu();
+      Append(displaysMenu, Native.MfString | (displays is { Fixable: true } ? 0 : Native.MfGrayed), CommandFixDisplays, _indicator.DcsRunning && displays is { Fixable: true } ? "Fix when DCS closes" : "Fix now");
+      Append(displaysMenu, Native.MfString, CommandShowDisplays, "Show displays");
+      AppendSubmenu(menu, displaysMenu, displays is { Warning: true } ? "⚠ DCS displays" : "DCS displays");
       if (developer && dcs == DcsExportStatus.Installed) Append(menu, Native.MfString | (_indicator.Discovering ? Native.MfChecked : 0), CommandDiscover, "Discover cockpit controls (this flight)");
 
       Append(menu, Native.MfSeparator, 0, null);
@@ -172,6 +183,14 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
         var report = Path.Combine(AppContext.BaseDirectory, "controllers.txt");
         File.WriteAllText(report, DeviceReport.Build(settingsFile));
         Open(report);
+        break;
+      case CommandFixDisplays:
+        _indicator.FixDisplays();
+        break;
+      case CommandShowDisplays:
+        var displaysReport = Path.Combine(AppContext.BaseDirectory, "displays.txt");
+        File.WriteAllText(displaysReport, DisplayReport.Build(settingsFile));
+        Open(displaysReport);
         break;
       case CommandInstallDcs:
         Log.Write(DcsExport.Install());

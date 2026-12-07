@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace IcpInfo;
 
@@ -18,6 +19,7 @@ internal sealed class AppSettings
   public List<ControllerSettings> Controllers { get; set; } = [];
   public List<double> ThrottleDetents { get; set; } = [];
   public TelemetrySettings Telemetry { get; set; } = new();
+  public DcsDisplaySettings DcsDisplays { get; set; } = new();
 
   public Dictionary<string, AxisSource> Sources()
   {
@@ -62,6 +64,8 @@ internal sealed class AppSettings
     if (PauseInAircraft.Any(string.IsNullOrWhiteSpace)) return "pauseInAircraft has an empty name";
     if (Telemetry is null) return "telemetry is empty";
     if (Telemetry.Validate() is { } telemetry) return telemetry;
+    if (DcsDisplays is null) return "dcsDisplays is empty";
+    if (DcsDisplays.Validate() is { } displays) return displays;
 
     var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     for (var i = 0; i < Controllers.Count; i++)
@@ -104,6 +108,68 @@ internal sealed class TelemetrySettings
     if (Units is null) return "telemetry.units is empty";
     return Units.Validate();
   }
+}
+
+internal sealed partial class DcsDisplaySettings
+{
+  public static readonly string[] Checks = ["off", "warn", "fix"];
+  private static readonly string[] Reserved = ["Viewports", "UIMainView", "GU_MAIN_VIEWPORT", "name", "Description", "_", "screen", "math"];
+
+  public string Check { get; set; } = "off";
+  public string? GameScreen { get; set; }
+  public List<string> CockpitScreens { get; set; } = [];
+  public Dictionary<string, string> Viewports { get; set; } = [];
+
+  [JsonIgnore]
+  public string CheckMode => Check?.Trim().ToLowerInvariant() ?? "";
+
+  [JsonIgnore]
+  public bool Enabled => CheckMode is "warn" or "fix";
+
+  [JsonIgnore]
+  public bool AutoFix => CheckMode == "fix";
+
+  public DcsDisplayLayout? Layout()
+  {
+    if (ScreenRect.Parse(GameScreen) is not { } game) return null;
+    var cockpit = new List<ScreenRect>();
+    foreach (var screen in CockpitScreens)
+    {
+      if (ScreenRect.Parse(screen) is not { } rect) return null;
+      cockpit.Add(rect);
+    }
+
+    var viewports = new List<DcsViewport>();
+    foreach (var (name, text) in Viewports)
+    {
+      if (ScreenRect.Parse(text) is not { } rect) return null;
+      viewports.Add(new DcsViewport(name.Trim(), rect));
+    }
+
+    return new DcsDisplayLayout(game, cockpit, viewports);
+  }
+
+  public string? Validate()
+  {
+    if (!Checks.Contains(CheckMode)) return "dcsDisplays.check must be off, warn or fix";
+    if (CockpitScreens is null) return "dcsDisplays.cockpitScreens is empty";
+    if (Viewports is null) return "dcsDisplays.viewports is empty";
+    if (GameScreen is not null && ScreenRect.Parse(GameScreen) is null) return "dcsDisplays.gameScreen must look like \"0,0,3840x2160\" (x,y,width x height)";
+    if (CockpitScreens.FirstOrDefault(s => ScreenRect.Parse(s) is null) is { } screen) return $"dcsDisplays.cockpitScreens: \"{screen}\" must look like \"0,2160,768x1024\"";
+    foreach (var (name, text) in Viewports)
+    {
+      if (!LuaName().IsMatch(name.Trim()) || Reserved.Contains(name.Trim())) return $"dcsDisplays.viewports: \"{name}\" is not a DCS viewport name";
+      if (ScreenRect.Parse(text) is null) return $"dcsDisplays.viewports.{name.Trim()} must look like \"8,2416,752x762\"";
+    }
+
+    if (!Enabled) return null;
+    if (Layout() is not { } layout) return "dcsDisplays.gameScreen is needed when check is warn or fix";
+    if (layout.Viewports.Where(v => !layout.Game.Contains(v.Rect) && !layout.Cockpit.Any(c => c.Contains(v.Rect))).Select(v => v.Name).FirstOrDefault() is { } outside) return $"dcsDisplays.viewports.{outside} is not inside the game screen or one cockpit screen";
+    return null;
+  }
+
+  [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*$")]
+  private static partial Regex LuaName();
 }
 
 internal sealed class UnitSettings

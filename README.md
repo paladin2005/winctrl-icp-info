@@ -7,6 +7,7 @@ A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP)
 - Outside DCS it shows where your own controllers are.
 - If you also have a WinWing CarrierAce UFC: in the DCS F/A-18C it shows the cockpit UFC (scratchpad, options and comm channels), in the F-16C the fuel and an open speedbrake, and in about 30 other modules the fuel. No SimAppPro needed.
 - If you have a WinWing CarrierAce PTO 2: in the DCS F/A-18C its lamps follow the cockpit like with SimAppPro, and in about 30 other modules they show the master caution, flaps, gear and hook. No SimAppPro needed either.
+- If you play DCS on more than one screen, for example with WinWing MFD screens: it writes its own DCS monitor setup and keeps the DCS window right after a session without those screens, so SimAppPro's MFD setup is not needed. Off unless you turn it on.
 
 ![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
 
@@ -27,6 +28,7 @@ What changed in each version: [CHANGELOG](CHANGELOG.md).
 - [The F-16C DED](#the-f-16c-ded)
 - [The UFC](#the-ufc)
 - [The PTO 2 lamps](#the-pto-2-lamps)
+- [DCS on more than one screen](#dcs-on-more-than-one-screen)
 - [Aircraft](#aircraft)
   - [Aircraft not tested yet](#aircraft-not-tested-yet) (how you can help)
 - [Settings](#settings)
@@ -113,6 +115,7 @@ Right-click (or left-click) the tray icon:
 | `ICP Info 0.2.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
 | `UFC: ...` | Only when a UFC is connected: the aircraft while it shows its page (`FA-18C`, `AH-64D`), `No page in the ...` in an aircraft without one, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | `PTO2: ...` | The same for the PTO 2 lamps, only when a PTO 2 is connected: the aircraft while it drives the lamps, `No lamps in the ...` in an aircraft without them, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
+| `DCS displays: ...` | Only when `dcsDisplays` is on: `OK`, `OK, cockpit screens off`, `not in use (DCS monitors: ...)`, or a problem marked with ⚠, see [DCS on more than one screen](#dcs-on-more-than-one-screen). |
 | **Auto (DCS data when flying)** | Mode: DCS data while you fly, your controllers the rest of the time. The default. |
 | **Controllers** | Mode: always your controllers. |
 | **Telemetry (DCS data)** | Mode: always DCS data, "WAITING FOR DCS" without a mission. |
@@ -121,6 +124,8 @@ Right-click (or left-click) the tray icon:
 | **Show controllers** | Writes `controllers.txt` and opens it: every connected controller with its settings line, its axes with their current values, and a check of your settings. |
 | **DCS telemetry** > **Install DCS export** | Installs the DCS export (see [DCS telemetry](#dcs-telemetry)). Shows as "DCS export installed" once done. |
 | **DCS telemetry** > **Remove DCS export** | Removes it again, leaving `Export.lua` as it was before. |
+| **DCS displays** > **Fix now** | Fixes the DCS display files now (with `"check": "warn"`, or after an error). If DCS is running, it waits until DCS closes. |
+| **DCS displays** > **Show displays** | Writes `displays.txt` and opens it: your screens with their positions, a `dcsDisplays` block to copy into the settings, and a check of your settings. |
 | **Exit** | Blanks the screen and closes ICP Info. |
 
 The mode you pick is saved in the settings file. Controllers and the ICP can be plugged in or switched on at any time: ICP Info looks for missing ones every 3 seconds.
@@ -295,6 +300,74 @@ It reads the cockpit lamps with the DCS export, so install that first. Like the 
 
 ICP Info only switches the lamps on and off. It never changes the PTO 2's brightness settings (the panel backlight and the lamp brightness you set in SimAppPro, which the PTO 2 keeps), and it saves nothing in the panel. The original PTO (the first version) is not supported: I don't have one.
 
+## DCS on more than one screen
+
+If you play DCS on more than one screen (a main screen plus small screens for the cockpit displays, like the WinWing MFD screens), DCS needs three things: a monitor setup file that says where each cockpit display goes, a window that covers all those screens, and the resolution of that window in its options. SimAppPro's MFD setup writes them for you. ICP Info can do it too, and also fixes the one thing that keeps breaking:
+
+**DCS saves the size of its window every time it closes.** If you start DCS once with the MFD screens off, or in VR, it saves a smaller window. The next time, with the MFD screens on, the window does not reach them anymore: the MFD screens show your Windows desktop and the cockpit displays are missing. With SimAppPro you had to open it again and click Apply. ICP Info puts the window back by itself as soon as DCS closes.
+
+It is off unless you turn it on, and then it only changes DCS's display files:
+
+- `Saved Games\DCS\Config\MonitorSetup\IcpInfo.lua`: its own monitor setup. It shows in DCS as "ICP Info". Nothing is written in your DCS install folder, and SimAppPro's own monitor setup is not touched.
+- `Saved Games\DCS\Config\appSettings.lua`: only the size and position of the DCS window. The rest of the file stays as DCS wrote it.
+- `Saved Games\DCS\Config\options.lua`: only the resolution, and windowed mode (a DCS window over several screens cannot be full screen). A copy of the file as it was, `options.lua.bak-icpinfo`, is made before the first change.
+
+And only while DCS is closed, and only while DCS uses the "ICP Info" monitor setup. With your other options presets (one screen, VR) ICP Info leaves everything alone.
+
+### Setting it up
+
+1. Turn on your MFD screens and place them in Windows (Settings > System > Display) the way you want them.
+2. Tray menu, **DCS displays** > **Show displays**. It lists your screens and suggests a `dcsDisplays` block: your primary screen is the game screen, and the DisplayLink screens (the WinWing MFDs) are the cockpit screens, left to right.
+3. Copy the block into `IcpInfo.jsonc` (**Open settings**), over the `dcsDisplays` there, and save. ICP Info writes its monitor setup at once.
+4. Start DCS, go to Options > System > Monitors, choose **ICP Info**, save your options preset if you use presets, and restart DCS.
+
+For two WinWing MFD screens under a 4K screen, the block looks like this:
+
+```jsonc
+"dcsDisplays": {
+  "check": "fix",
+  "gameScreen": "0,0,3840x2160",
+  "cockpitScreens": [ "0,2160,768x1024", "3060,2160,768x1024" ],
+  "viewports": {
+    "LEFT_MFCD": "8,2416,752x762",
+    "RIGHT_MFCD": "3068,2416,752x762"
+  }
+}
+```
+
+Positions are Windows desktop pixels, written as `x,y,widthxheight`. The DCS window covers the game screen and the cockpit screens. Each viewport is where DCS draws one cockpit display, by the name DCS gives it. On a 768x1024 WinWing MFD screen the display sits where SimAppPro puts it.
+
+### One file for every aircraft
+
+DCS reads the monitor setup when it starts, before you pick an aircraft. Each aircraft looks for its displays by name and ignores the rest, so one file can hold the displays of all your aircraft, even several names in the same place. These are the names the modules use:
+
+| Name | Aircraft and display |
+|---|---|
+| `LEFT_MFCD`, `RIGHT_MFCD` | F/A-18C DDIs, F-16C MFDs, A-10C MFCDs, AH-64D MFDs, AV-8B MPCDs, OH-58D MFDs. The radar scope of the F-5E, the MiG-21 and the Mirage F1 uses them too |
+| `CENTER_MFCD` | F/A-18C AMPCD, AH-64D TEDAC (the CP/G's), OH-58D centre display |
+| `EHSI` | F-16C EHSI |
+| `TEDAC` | AH-64D TEDAC, before `CENTER_MFCD` |
+| `Shkval`, `ABRIS` | Ka-50, before `LEFT_MFCD` and `RIGHT_MFCD` |
+| `RP22` | MiG-21 radar, before `RIGHT_MFCD` |
+
+So a third MFD screen in the middle can hold both `CENTER_MFCD` and `EHSI`: the F/A-18C shows its AMPCD there and the F-16C its EHSI, with no change between flights. With SimAppPro you had to apply the setup again for each aircraft. **Show displays** suggests this as soon as a third DisplayLink screen is connected. The limit is DCS's: a name shared by several aircraft has one place for all of them.
+
+### What the check does
+
+`"check"` is `"off"` (the default: nothing is checked or changed), `"warn"` (it checks and tells you in the tray menu, and **Fix now** fixes it) or `"fix"` (it fixes the files by itself). It checks when ICP Info starts, every time DCS closes, when Windows reports a change of screens, and when you save the settings. The tray menu then shows:
+
+| `DCS displays: ...` | Meaning |
+|---|---|
+| `OK` | Everything matches. `(fixed: ...)` tells what was just put right. |
+| `OK, cockpit screens off` | The files are right, and the cockpit screens are off (or Windows moved all of them). |
+| `not in use (DCS monitors: ...)` | DCS uses another monitor setup, for example in your VR preset. Nothing is changed. |
+| ⚠ `monitor setup out of date`, `DCS resolution wrong`, `DCS window size wrong` | With `"warn"`: **Fix now** fixes them. |
+| ⚠ `game screen not found`, `cockpit screen missing` | A screen is not where the settings say. Check Windows' display settings, or run **Show displays** for new positions. |
+
+The details of every check and every change are in `IcpInfo.log`.
+
+This was tested with two WinWing MFD screens under a 4K screen, in the F-16C, including a DCS session with the MFD screens off in between. The "3Camera" mode of SimAppPro (three views side by side, for three screens in a row) is not supported.
+
 ## Aircraft
 
 Some aircraft have their own profile in ICP Info (which cockpit animation drives the stick, the throttles and so on). Most others publish DCS's generic cockpit values, which ICP Info reads by itself. These aircraft have been flown with ICP Info:
@@ -363,6 +436,10 @@ With those files I can see which cockpit animations and values follow each of yo
 | `throttleDetents` | `[ ]` | Notches on the throttle bar in the controllers drawing, in percent, for example `[ 75 ]`. |
 | `telemetry.lines` | `[ "ias", "alt", "hdg", "g" ]` | Up to 4 values for the text side, see [The telemetry text](#the-telemetry-text). |
 | `telemetry.textRate` | `4` | Text updates per second, 1 to 20. Slower is easier to read on the DED. |
+| `dcsDisplays.check` | `"off"` | `off`, `warn` or `fix`, see [DCS on more than one screen](#dcs-on-more-than-one-screen). |
+| `dcsDisplays.gameScreen` | none | The screen with the 3D view and the menus, `"x,y,widthxheight"` in Windows desktop pixels. Needed when `check` is not `off`. |
+| `dcsDisplays.cockpitScreens` | `[ ]` | The other screens the DCS window covers. |
+| `dcsDisplays.viewports` | `{ }` | Where DCS draws each cockpit display, by its DCS name, for example `{ "LEFT_MFCD": "8,2416,752x762" }`. Each one must be inside the game screen or one cockpit screen. |
 | `telemetry.units` | all `"auto"` | `speed`: `kt`, `kmh`, `mph`. `altitude`: `ft`, `m`. `verticalSpeed`: `fpm`, `mps`. `fuel`: `lb`, `kg`. `auto` uses the aircraft's own units: km/h and meters in Soviet and Russian aircraft and the German WWII fighters, mph in the P-51, P-47, Spitfire and Mosquito, knots and feet in the rest. |
 
 ### Controllers
@@ -402,6 +479,7 @@ Without arguments `IcpInfo.exe` runs in the tray. The options are mostly for tes
 |---|---|
 | `IcpInfo.exe --dev` | The tray app with developer tools: a **Discover cockpit controls (this flight)** item in the menu, extra lines in the log, and diagnostic dumps in `Saved Games\DCS\Logs`. Without `--dev` none of this is written. |
 | `IcpInfo.exe --list` | The **Show controllers** report, to the console. |
+| `IcpInfo.exe --displays` | The **Show displays** report, to the console. It changes nothing. |
 | `IcpInfo.exe --install-dcs` | The same as **Install DCS export**. |
 | `IcpInfo.exe --remove-dcs` | The same as **Remove DCS export**. |
 | `IcpInfo.exe --test 60` | Draws for 60 seconds without the tray icon, with the log in the console. Ctrl+C stops it. Add `--dev` for the diagnostics, and `--discover` to discover cockpit controls during it. |
@@ -420,6 +498,7 @@ Next to `IcpInfo.exe`:
 | `IcpInfo.log` | The log. It starts new at every start and stops growing at 256 KB. |
 | `IcpInfo.learned.json` | The reversed axes learned per aircraft. Managed by ICP Info. |
 | `controllers.txt` | The last **Show controllers** report. |
+| `displays.txt` | The last **Show displays** report. |
 
 In `Saved Games\DCS`, only after **Install DCS export**:
 
@@ -430,6 +509,14 @@ In `Saved Games\DCS`, only after **Install DCS export**:
 | `Scripts\Export.lua.bak-icpinfo-<date>` | Backups made before each change to `Export.lua`. |
 | `Logs\IcpInfo-cockpit-params-<aircraft>.txt`, `Logs\IcpInfo-ded-<aircraft>.txt`, `Logs\IcpInfo-ufc-<aircraft>.txt` | Diagnostic dumps, only with `--dev`. |
 
+In `Saved Games\DCS\Config`, only with `dcsDisplays` on (see [DCS on more than one screen](#dcs-on-more-than-one-screen)):
+
+| File | What it is |
+|---|---|
+| `MonitorSetup\IcpInfo.lua` | The "ICP Info" monitor setup. To remove it, choose another monitor setup in DCS and delete the file. |
+| `appSettings.lua`, `options.lua` | DCS's own files: only the window size and the resolution are changed, while DCS uses the "ICP Info" monitor setup. |
+| `options.lua.bak-icpinfo` | A copy of `options.lua` from before ICP Info first changed it. |
+
 ICP Info writes nothing else: no registry keys, no services, no scheduled tasks, no startup entries, no updates.
 
 ## Troubleshooting
@@ -439,6 +526,8 @@ ICP Info writes nothing else: no registry keys, no services, no scheduled tasks,
 **The screen is blank in the F-16C.** SimAppPro is running, so ICP Info leaves the DED to it. Close SimAppPro (also from its tray icon) and ICP Info takes over within a few seconds.
 
 **"WAITING FOR THE DED" in the F-16C, or `rEAdY` on the UFC in the F/A-18C.** The export script DCS loaded is older than ICP Info. Restart the mission. If the UFC stays blank, check the tray menu: without a `UFC: ...` line ICP Info did not find it (see `ufcUsb`), and `Left to SimAppPro` means SimAppPro is running. The UFC's display brightness is the one saved in the UFC by SimAppPro: if it was set to zero there, the segments stay dark.
+
+**The MFD screens show the Windows desktop in DCS.** The DCS window does not reach them. With `dcsDisplays` on, check the `DCS displays: ...` line in the tray menu: `not in use` means DCS uses another monitor setup (choose **ICP Info** in Options > System > Monitors), and a ⚠ tells what is wrong. ICP Info fixes the window when DCS closes, so restart DCS once.
 
 **The PTO 2 lamps stay dark in the F/A-18C (or in the other aircraft above).** Restart the mission first (an older export script does not send the lamps). Then check the tray menu: without a `PTO2: ...` line ICP Info did not find it (see `pto2Usb`), and `Left to SimAppPro` means SimAppPro is running. The lamp brightness is the one saved in the PTO 2 by SimAppPro: if it was set to zero there, no lamp lights.
 
@@ -472,6 +561,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 - **The F-16C DED.** The script reads the DED text from DCS (`list_indication`) and places every field with the layout it builds from the F-16C module's own DED page scripts in your DCS folder.
 - **The PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read (in the Flaming Cliffs aircraft, which have no readable cockpit, DCS's gear, flaps and master warning values instead) and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
 - **The UFC.** In the F/A-18C the script reads the UFC's fields from DCS (`list_indication`, field by field); in the other aircraft ICP Info shows the fuel, read from the cockpit's own fuel gauges or counters where it can, else from DCS's fuel values. ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
+- **DCS on more than one screen.** ICP Info writes its monitor setup in DCS's Lua format, and edits only the window size in `appSettings.lua` and the resolution values in `options.lua`, keeping every other byte. Windows' screen positions come from `EnumDisplaySettings`, and Windows tells ICP Info when they change.
 - **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
 
 ## License and credits

@@ -13,6 +13,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   internal static readonly string[] WaitingWithoutAxesLines = ["WAITING", "FOR DCS", "", "CONTROLLERS", "ARE OPTIONAL"];
   internal static readonly string[] WaitingDedLines = ["WAITING FOR THE DED"];
   private const string SimAppPro = "SimAppPro.exe";
+  private const string DcsProcess = "DCS.exe";
 
   private readonly AutoResetEvent _wake = new(false);
   private volatile bool _manualPause;
@@ -22,6 +23,10 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   private volatile string? _ufcStatus;
   private volatile string? _ptoStatus;
   private volatile string _mode = "auto";
+  private volatile DcsDisplayResult? _displays;
+  private volatile bool _displaysCheck = true;
+  private volatile bool _displaysFix;
+  private volatile bool _dcsRunning;
 
   public event Action? StatusChanged;
 
@@ -32,6 +37,22 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   public string? PtoStatus => _ptoStatus;
 
   public string Mode => _mode;
+
+  public DcsDisplayResult? Displays => _displays;
+
+  public bool DcsRunning => _dcsRunning;
+
+  public void CheckDisplays()
+  {
+    _displaysCheck = true;
+    _wake.Set();
+  }
+
+  public void FixDisplays()
+  {
+    _displaysFix = true;
+    _wake.Set();
+  }
 
   public bool ManualPause
   {
@@ -84,6 +105,8 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     string? lastDisplayMessage = null;
     string? processPause = null;
     var simAppProRunning = false;
+    var dcsRunning = false;
+    string? displayLines = null;
     DedSource? dedRequested = null;
     long nextDedRequest = 0;
     string[] telemetryLines = [];
@@ -124,6 +147,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
               nextProcessCheck = 0;
               nextDisplayTry = 0;
               nextTelemetryText = 0;
+              _displaysCheck = true;
               Log.Write($"Settings loaded from {settingsFile.Path} (mode {_mode})");
             }
             else
@@ -140,6 +164,18 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
           nextProcessCheck = now + RetryTicks;
           processPause = settings?.PauseWhileRunning.FirstOrDefault(IsRunning);
           simAppProRunning = IsRunning(SimAppPro);
+          var running = IsRunning(DcsProcess);
+          if (dcsRunning && !running) _displaysCheck = true;
+          dcsRunning = running;
+          _dcsRunning = running;
+        }
+
+        if ((_displaysCheck || _displaysFix) && !dcsRunning)
+        {
+          var fix = _displaysFix;
+          _displaysCheck = false;
+          _displaysFix = false;
+          displayLines = UpdateDisplays(settings, fix, displayLines);
         }
 
         if (display is { Failed: true })
@@ -399,6 +435,35 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     var processes = Process.GetProcessesByName(name);
     foreach (var process in processes) process.Dispose();
     return processes.Length > 0;
+  }
+
+  private string? UpdateDisplays(AppSettings? settings, bool fix, string? loggedLines)
+  {
+    var displays = settings?.DcsDisplays;
+    DcsDisplayResult? result = null;
+    if (displays is { Enabled: true } && displays.Layout() is { } layout)
+    {
+      try
+      {
+        result = DcsDisplays.Check(layout, DcsExport.DcsFolder(), DisplayScreens.Current(), fix || displays.AutoFix);
+      }
+      catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+      {
+        result = new DcsDisplayResult("cannot change the DCS files", true, true, [exception.Message]);
+      }
+    }
+
+    var lines = result is null ? null : string.Join(Environment.NewLine, result.Lines);
+    if (lines is { Length: > 0 } && lines != loggedLines) Log.Write($"DCS displays:{Environment.NewLine}{lines}");
+    var changed = result?.Status != _displays?.Status || result?.Warning != _displays?.Warning;
+    _displays = result;
+    if (changed)
+    {
+      Log.Write($"DCS displays status: {result?.Status ?? "off"}");
+      StatusChanged?.Invoke();
+    }
+
+    return lines;
   }
 
   private void SetStatus(string status)

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+New:
+
+- **DCS on more than one screen** (setting `dcsDisplays`, off by default). ICP Info writes its own DCS monitor setup, "ICP Info", from the settings, and keeps the DCS window covering your game screen and cockpit screens (for example WinWing MFD screens). DCS saves a smaller window after a session with those screens off or in VR; ICP Info puts it back as soon as DCS closes, so SimAppPro's MFD setup is not needed anymore. One setup serves every aircraft: several display names can share a screen, so a centre MFD shows the F/A-18C AMPCD and the F-16C EHSI without changes between flights.
+- Tray menu: a `DCS displays: ...` line, and a **DCS displays** submenu with **Fix now** and **Show displays** (your screens and a `dcsDisplays` block to copy). `--displays` prints the same report.
+
 ## 0.2.0-beta (2026-12-07)
 
 New:

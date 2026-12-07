@@ -20,6 +20,12 @@ internal static class Program
         return 0;
       }
 
+      if (args.Contains("--displays"))
+      {
+        Console.Out.Write(DisplayReport.Build(settingsFile));
+        return 0;
+      }
+
       if (args.Contains("--remove-dcs"))
       {
         Console.Out.WriteLine(DcsExport.Remove());
