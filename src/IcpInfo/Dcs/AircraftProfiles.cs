@@ -145,6 +145,7 @@ internal static class AircraftProfiles
   ];
 
   private static readonly GaugeScale K4FuelLitres = new([0, 100, 150, 200, 250, 300, 350, 400], [0, 0.07, 0.175, 0.31, 0.52, 0.73, 0.88, 1]);
+  private static readonly GaugeScale F5FuelPounds = new([0, 2500], [0, 1]);
 
   private static readonly UfcField[] UfcLayout =
   [
@@ -170,7 +171,9 @@ internal static class AircraftProfiles
     (Name("^F-16C"), null, new(null, UfcLayout, UfcPages.WithSpeedBrake(UfcPages.FuelCounter((730, 10000), (731, 1000), (732, 100))), [730, 731, 732], [UfcPages.SpeedBrakeParam])),
     (Name("^AV8BNA"), null, new(null, UfcLayout, UfcPages.FuelShare(3519.423), [])),
     (Name("^CH-47F"), null, new(null, UfcLayout, UfcPages.FuelShare(3891.2 * 0.785), [])),
-    (Name("^Bf-109K-4"), null, new(null, UfcLayout, UfcPages.FuelGauge(33, K4FuelLitres), [33])),
+    (Name("^Bf-109K-4"), null, new(null, UfcLayout, UfcPages.FuelGauge(K4FuelLitres, 33), [33])),
+    (Name("^F-5E"), null, new(null, UfcLayout, UfcPages.FuelGauge(F5FuelPounds, 22, 23), [22, 23])),
+    (Name("^F-4E"), null, new(null, UfcLayout, UfcPages.FuelCounter((722, 10000), (721, 1000), (720, 100), (719, 10)), [722, 721, 720, 719])),
   ];
 
   private static readonly PanelLamp[] HornetPanelLamps =
@@ -214,6 +217,8 @@ internal static class AircraftProfiles
     (Name("^F-15C"), null, FlamingCliffsLamps),
     (Name("^Bf-109K-4"), null, [new(4, 135), Mech(11, "flaps", threshold: 0.02), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 57), new(14, 58), Mech(12, "gear", threshold: 0.98)]),
     (Name("^CH-47F"), null, [new(4, 1394), new(4, 1392)]),
+    (Name("^F-5E"), null, [new(PtoProtocol.GearHandleLight, 96, LampKind.Dimmer), new(4, 169), new(12, 54), new(15, 53), new(14, 55), new(11, 51, Threshold: 0.01), new(17, 90)]),
+    (Name("^F-4E"), null, [new(PtoProtocol.GearHandleLight, 66, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(4, 218), new(12, 51, Threshold: 0.75), new(15, 52, Threshold: 0.75), new(14, 50, Threshold: 0.75), new(11, 226, Threshold: 0.02), new(17, 2578)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
   ];

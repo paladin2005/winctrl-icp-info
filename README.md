@@ -210,6 +210,14 @@ Option 1 shows the fuel totalizer of the cockpit's fuel quantity indicator, in p
 
 Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge (0 to 400 litres), so it is what the needle shows.
 
+### F-5E
+
+Option 1 shows the fuel in pounds: the sum of the two needles of the cockpit's fuel quantity indicator (left and right, 0 to 2,500 lb each). Flown: it matches the cockpit.
+
+### F-4E
+
+Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
+
 ### Fuel
 
 The option window has four characters and cannot draw a dot, so from 10,000 up the fuel shows in thousands, rounded down: 11,087 lb is `11K`. Below 10,000 it shows the whole number.
@@ -248,6 +256,8 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | AH-64D (pilot and CP/G, each seat its own lamps) | CAUTION (master caution) and LO, LI, RI, RO (the jettison select lights of the four wing pylons), both flown. The gear is fixed, so no gear lamps. |
 | Bf 109 K-4 | CAUTION (its fuel reserve warning lamp, the only warning lamp it has), FLAPS (flaps out of the up position), gear handle (red while the gear moves), LEFT and RIGHT (its two green gear lamps), NOSE (the tail wheel down). |
 | CH-47F | CAUTION (master caution, from either pilot's lamp, in any seat). No flaps, fixed gear. |
+| F-5E | CAUTION (master caution), gear handle (its warning light), NOSE, LEFT and RIGHT (the three green gear lights), FLAPS (the flap indicator out of the up position), HOOK (the hook light). Flown: all of them follow the cockpit. |
+| F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
 | JF-17, Mirage 2000C | Gear handle only, as SimAppPro reads it (not checked: I don't fly these) |

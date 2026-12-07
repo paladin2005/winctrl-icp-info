@@ -179,6 +179,44 @@ public class PtoTests
     Assert.Equal(lit, values[4]);
   }
 
+  [Theory]
+  [InlineData("lamps 218:1.0000", 4, 1)]
+  [InlineData("lamps 51:1.0000 52:0.5000 50:1.0000", 12, 1)]
+  [InlineData("lamps 51:1.0000 52:0.5000 50:1.0000", 15, 0)]
+  [InlineData("lamps 51:1.0000 52:0.5000 50:1.0000", 14, 1)]
+  [InlineData("lamps 226:0.5000", 11, 1)]
+  [InlineData("lamps 226:0.0000", 11, 0)]
+  [InlineData("lamps 2578:1.0000", 17, 1)]
+  [InlineData("lamps 66:1.0000", 1, 255)]
+  [InlineData("gear 0.5000", 1, 255)]
+  [InlineData("gear 1.0000", 1, 0)]
+  public void ThePhantomLightsFollowItsCockpit(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("F-4E-45MC", 0)!, State("F-4E-45MC", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Theory]
+  [InlineData("lamps 169:1.0000", 4, 1)]
+  [InlineData("lamps 96:1.0000", 1, 255)]
+  [InlineData("lamps 54:1.0000 53:1.0000 55:0.0000", 12, 1)]
+  [InlineData("lamps 54:1.0000 53:1.0000 55:0.0000", 15, 1)]
+  [InlineData("lamps 54:1.0000 53:1.0000 55:0.0000", 14, 0)]
+  [InlineData("lamps 51:0.1200", 11, 1)]
+  [InlineData("lamps 51:0.0000", 11, 0)]
+  [InlineData("lamps 90:1.0000", 17, 1)]
+  public void TheTigerLightsFollowItsCockpit(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("F-5E-3", 0)!, State("F-5E-3", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
   [Fact]
   public void ValueLampsAskDcsForNoCockpitArgs()
   {

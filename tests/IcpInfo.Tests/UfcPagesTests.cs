@@ -130,6 +130,25 @@ public class UfcPagesTests
   }
 
   [Theory]
+  [InlineData("F-5E-3", "lamps 22:0.5000 23:0.4000", "2250")]
+  [InlineData("F-5E-3_FC", "lamps 22:1.0000 23:1.0000", "5000")]
+  [InlineData("F-5E-3", "lamps 22:0.5000", null)]
+  public void TheTigerAddsItsTwoFuelNeedles(string aircraft, string line, string? text)
+  {
+    Assert.Equal(text, Page(aircraft, line).GetValueOrDefault("UFC_OptionDisplay1"));
+    Assert.Equal([22, 23], AircraftProfiles.Ufc(aircraft, 0)!.Lamps);
+  }
+
+  [Theory]
+  [InlineData("722:0.0000 721:0.5000 720:0.4000 719:0.8000", "5480")]
+  [InlineData("722:0.1000 721:0.2000 720:0.5000 719:0.3000", "12K")]
+  public void ThePhantomShowsItsFuelCounter(string drums, string text)
+  {
+    Assert.Equal(text, Page("F-4E-45MC", $"lamps {drums}")["UFC_OptionDisplay1"]);
+    Assert.Equal([722, 721, 720, 719], AircraftProfiles.Ufc("F-4E-45MC", 1)!.Lamps);
+  }
+
+  [Theory]
   [InlineData("1.0000", "6734")]
   [InlineData("0.2500", "1683")]
   public void TheChinookFuelIsAShareOfItsTank(string share, string text)
