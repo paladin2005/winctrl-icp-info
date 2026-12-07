@@ -51,6 +51,7 @@ internal enum LampKind
   Indicator,
   Dimmer,
   Moving,
+  ButtonLed,
 }
 
 internal sealed record PanelLamp(int Led, int Arg, LampKind Kind = LampKind.Indicator, double Threshold = 0.5, bool Inverted = false, string? Value = null);
@@ -178,6 +179,9 @@ internal static class AircraftProfiles
     (Name("^F-86F"), null, new(null, UfcLayout, UfcPages.FuelGauge(F86FuelPounds, 22), [22])),
     (Name("^F4U-1D"), null, new(null, UfcLayout, UfcPages.FuelGauge(CorsairFuelGallons, 7), [7])),
     (Name("^FW-190"), null, new(null, UfcLayout, UfcPages.FuelTotal, [], [UfcPages.FuelTotalParam])),
+    (Name("^Ka-50"), null, new(null, UfcLayout, UfcPages.FuelShare(1450), [])),
+    (Name("^Mi-24P"), null, new(null, UfcLayout, UfcPages.FuelTotal, [], [UfcPages.FuelTotalParam])),
+    (Name("^Mi-8MT"), null, new(null, UfcLayout, UfcPages.FuelTotal, [], [UfcPages.FuelTotalParam])),
     (Name("^F-4E"), null, new(null, UfcLayout, UfcPages.FuelCounter((722, 10000), (721, 1000), (720, 100), (719, 10)), [722, 721, 720, 719])),
   ];
 
@@ -226,6 +230,10 @@ internal static class AircraftProfiles
     (Name("^F-86F"), null, [new(PtoProtocol.GearHandleLight, 222, LampKind.Dimmer), new(4, 615), new(4, 616), Mech(12, "gear", threshold: 0.98), Mech(15, "gear", threshold: 0.98), Mech(14, "gear", threshold: 0.98), Mech(11, "flaps", threshold: 0.02)]),
     (Name("^F4U-1D"), null, [Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 257, Threshold: 0.98), new(15, 457, Threshold: 0.98), new(14, 357, Threshold: 0.98), Mech(11, "flaps", threshold: 0.02), new(11, 107, Threshold: 0.02), new(17, 202, Threshold: -0.5)]),
     (Name("^FW-190"), null, [new(4, 100), new(4, 101), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 69), new(14, 71), Mech(12, "gear", threshold: 0.98), new(11, 73), new(11, 74)]),
+    (Name("^Ka-50"), null, [new(4, 44, LampKind.ButtonLed), new(PtoProtocol.GearHandleLight, 48, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 64), new(15, 60), new(14, 62)]),
+    (Name("^Mi-24P"), 0, [new(4, 151), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 230), new(15, 231), new(14, 229)]),
+    (Name("^Mi-24P"), 1, [new(4, 151), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 684), new(15, 683), new(14, 685)]),
+    (Name("^Mi-8MT"), null, [new(4, 74)]),
     (Name("^F-4E"), null, [new(PtoProtocol.GearHandleLight, 66, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(4, 218), new(12, 51, Threshold: 0.75), new(15, 52, Threshold: 0.75), new(14, 50, Threshold: 0.75), new(11, 226, Threshold: 0.02), new(17, 2578)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),

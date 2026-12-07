@@ -226,6 +226,14 @@ Option 1 shows the fuel in US gallons, read from the cockpit's main tank gauge (
 
 Option 1 shows the total fuel in kilograms, as DCS publishes it (the cockpit gauge shows one tank at a time). Flown: it matches DCS's fuel.
 
+### Ka-50, Ka-50 III
+
+Option 1 shows the internal fuel in kilograms, like the cockpit. Flown in the Ka-50 III.
+
+### Mi-24P, Mi-8MTV2
+
+Option 1 shows the total fuel in kilograms, as DCS publishes it (the cockpit gauges have a tank selector). Flown in both: it matches DCS's fuel.
+
 ### F-4E
 
 Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
@@ -272,6 +280,9 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | F-86F FC | CAUTION (the FWD and AFT fire warning lights: it has no master caution), gear handle (its gear unsafe light), NOSE, LEFT and RIGHT (gear down), FLAPS (flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
 | F4U-1D Corsair | gear handle (red while the gear moves), NOSE (the tail wheel), LEFT and RIGHT (the module's gear leg positions, down), FLAPS (flaps out of the up position), HOOK (the hook handle down). No master caution or warning lamp, so no CAUTION. Flown: all of them follow the cockpit. |
 | Fw 190 A-8, Fw 190 D-9 | CAUTION (the two fuel low warning lamps: no master caution), gear handle (red while the gear moves), LEFT and RIGHT (the green gear down lamps), NOSE (the tail wheel down), FLAPS (the takeoff or landing flaps lamp). Flown in both: all of them follow the cockpit. |
+| Ka-50, Ka-50 III | CAUTION (master caution), gear handle (the EXTEND GEAR warning light, and red while the gear moves), NOSE, LEFT and RIGHT (the three green gear down lamps). No flaps, no hook. Flown in the Ka-50 III: all of them follow the cockpit (the Ka-50 has the same lamps). |
+| Mi-24P (pilot and operator, each seat its own gear lamps) | CAUTION (the FIRE warning light: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (the green gear down lamps). No flaps, no hook. Flown: all of them follow the cockpit. |
+| Mi-8MTV2 | CAUTION (the FIRE warning light: no master caution). Fixed gear, no flaps, no hook. Flown. |
 | F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |

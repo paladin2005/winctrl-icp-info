@@ -278,6 +278,55 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Theory]
+  [InlineData("Ka-50", "lamps 44:0.1000", 4, 1)]
+  [InlineData("Ka-50_3", "lamps 44:0.3000", 4, 1)]
+  [InlineData("Ka-50_3", "lamps 44:0.2000", 4, 0)]
+  [InlineData("Ka-50_3", "lamps 44:0.0000", 4, 0)]
+  [InlineData("Ka-50_3", "lamps 48:1.0000", 1, 255)]
+  [InlineData("Ka-50_3", "gear 0.5000", 1, 255)]
+  [InlineData("Ka-50_3", "lamps 64:1.0000 60:1.0000 62:0.0000", 12, 1)]
+  [InlineData("Ka-50_3", "lamps 64:1.0000 60:1.0000 62:0.0000", 15, 1)]
+  [InlineData("Ka-50_3", "lamps 64:1.0000 60:1.0000 62:0.0000", 14, 0)]
+  public void TheKa50LightsFollowItsCockpit(string aircraft, string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps(aircraft, 0)!, State(aircraft, line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Theory]
+  [InlineData(0, "lamps 151:1.0000", 4, 1)]
+  [InlineData(1, "lamps 151:1.0000", 4, 1)]
+  [InlineData(0, "gear 0.5000", 1, 255)]
+  [InlineData(0, "lamps 230:1.0000 231:1.0000 229:0.0000", 12, 1)]
+  [InlineData(0, "lamps 230:1.0000 231:1.0000 229:0.0000", 15, 1)]
+  [InlineData(0, "lamps 230:1.0000 231:1.0000 229:0.0000", 14, 0)]
+  [InlineData(1, "lamps 684:1.0000 683:0.0000 685:1.0000", 12, 1)]
+  [InlineData(1, "lamps 684:1.0000 683:0.0000 685:1.0000", 15, 0)]
+  [InlineData(1, "lamps 684:1.0000 683:0.0000 685:1.0000", 14, 1)]
+  public void EachMi24SeatLightsItsOwnGearLamps(int seat, string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("Mi-24P", seat)!, State("Mi-24P", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Fact]
+  public void TheMi8LightsOnlyCautionFromItsFireLamp()
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("Mi-8MT", 0)!, State("Mi-8MT", "lamps 74:1.0000"), values);
+
+    Assert.Equal(1, values[4]);
+    Assert.Equal([74], PtoProtocol.Args(AircraftProfiles.PanelLamps("Mi-8MT", 2)!));
+  }
+
   [Fact]
   public void ValueLampsAskDcsForNoCockpitArgs()
   {

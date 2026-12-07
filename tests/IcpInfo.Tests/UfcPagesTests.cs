@@ -152,11 +152,21 @@ public class UfcPagesTests
   [Theory]
   [InlineData("FW-190A8", "params BASE_SENSOR_FUEL_TOTAL:388.0000", "388")]
   [InlineData("FW-190D9", "params BASE_SENSOR_FUEL_TOTAL:120.6000", "120")]
+  [InlineData("Mi-24P", "params BASE_SENSOR_FUEL_TOTAL:1191.0000", "1191")]
+  [InlineData("Mi-8MT", "params BASE_SENSOR_FUEL_TOTAL:772.0000", "772")]
   public void TheFw190ShowsTheTotalFuelDcsPublishesInKilograms(string aircraft, string line, string text)
   {
     Assert.Equal(text, Page(aircraft, line, "fuelint 0.5000")["UFC_OptionDisplay1"]);
     Assert.Equal([UfcPages.FuelTotalParam], AircraftProfiles.Ufc(aircraft, 0)!.CockpitParams);
     Assert.Empty(Page(aircraft, "fuelint 0.5000"));
+  }
+
+  [Theory]
+  [InlineData("Ka-50", "1.0000", "1450")]
+  [InlineData("Ka-50_3", "0.5000", "725")]
+  public void TheKa50FuelIsAShareOfItsTanksInKilograms(string aircraft, string share, string text)
+  {
+    Assert.Equal(text, Page(aircraft, $"fuelint {share}")["UFC_OptionDisplay1"]);
   }
 
   [Theory]

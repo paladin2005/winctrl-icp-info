@@ -41,6 +41,7 @@ internal static class PtoProtocol
       {
         LampKind.Dimmer => (byte)Math.Round(Math.Clamp(value, 0, 1) * 255),
         LampKind.Moving => value is > MovingFrom and < MovingTo ? On(lamp.Led) : (byte)0,
+        LampKind.ButtonLed => (int)Math.Round(value * 10) % 2 == 1 ? On(lamp.Led) : (byte)0,
         _ => value >= lamp.Threshold ? On(lamp.Led) : (byte)0,
       };
       values[lamp.Led] = Math.Max(values[lamp.Led], lit);
