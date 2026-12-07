@@ -238,6 +238,10 @@ Option 1 shows the total fuel in kilograms, as DCS publishes it (the cockpit gau
 
 Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge, so it is what the needle shows. Flown: it matches the cockpit.
 
+### MiG-21bis
+
+Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge (0 to 6,000 litres), so it is what the needle shows. Flown: it matches the cockpit.
+
 ### F-4E
 
 Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
@@ -288,6 +292,7 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | Mi-24P (pilot and operator, each seat its own gear lamps) | CAUTION (the FIRE warning light: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (the green gear down lamps). No flaps, no hook. Flown: all of them follow the cockpit. |
 | Mi-8MTV2 | CAUTION (the FIRE warning light: no master caution). Fixed gear, no flaps, no hook. Flown. |
 | MiG-15bis FC | CAUTION (the fire warning light: no master caution), gear handle (the EXTEND GEARS warning light, and red while the gear moves), LEFT, NOSE and RIGHT (the gear extended lamps), FLAPS (the flaps extended lamp). No hook. Flown: all of them follow the cockpit. |
+| MiG-21bis | CAUTION (the SORC central warning light), gear handle (the CHECK GEAR light, and red while the gear moves), NOSE, LEFT and RIGHT (the green gear down lamps), FLAPS (the flaps light, or the flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
 | F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
 | A-10A (Flaming Cliffs) | CAUTION (master caution), FLAPS (flaps out of the up position), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (gear down). Flown: flaps and gear follow the cockpit; the master caution did not light with an engine shut down, so it is not confirmed. |
@@ -313,6 +318,7 @@ Some aircraft have their own profile in ICP Info (which cockpit animation drives
 | F-5E | Own profile | Afterburner notch |
 | MiG-15bis FC | Own profile | Toe brakes from the cockpit's brake pressure gauges |
 | F-86F FC | Own profile | Not flown yet |
+| MiG-21bis | Own profile | Throttle from your own controller (the module does not publish its throttle lever), its one brake lever in both brake lanes |
 | Mirage F1 (EE, CE, BE) | Own profile | Afterburner notch, parking brake "B", trim "x" |
 | A-10A, F-15C | Generic values | Toe brakes from your own pedals (these aircraft do not publish them) |
 | AH-64D (pilot and CP/G) | Own profile | Collective, parking brake "B", trim "x" |

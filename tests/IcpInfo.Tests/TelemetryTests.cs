@@ -245,6 +245,22 @@ public class TelemetryTests
     Assert.Equal(brake, values.BrakeLeft);
   }
 
+  [Fact]
+  public void TheMig21DrawsItsStickFromTheCockpitAndItsThrottleFromYourController()
+  {
+    var state = DcsState.Parse("icpinfo 1NLaircraft MiG-21BisNLargs 2:1.0000 3:-0.8000 4:0.0000 381:1.0000 426:0.5000".Replace("NL", "\n"))!;
+    var raw = new ControlValues(null, null, null, [0.7], null, null, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(1, values.Pitch);
+    Assert.Equal(0, values.Roll);
+    Assert.Equal(0.5, values.Rudder);
+    Assert.Equal([0.7], values.Throttles);
+    Assert.Equal(0.5, values.BrakeLeft);
+    Assert.Equal(0.5, values.BrakeRight);
+  }
+
   [Theory]
   [InlineData(0.2, 0)]
   [InlineData(0.4, 0.415)]

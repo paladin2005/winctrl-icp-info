@@ -334,6 +334,25 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Theory]
+  [InlineData("lamps 542:1.0000", 4, 1)]
+  [InlineData("lamps 520:1.0000", 1, 255)]
+  [InlineData("gear 0.5000", 1, 255)]
+  [InlineData("lamps 12:1.0000 13:1.0000 14:0.0000 9:1.0000", 12, 1)]
+  [InlineData("lamps 12:1.0000 13:1.0000 14:0.0000 9:1.0000", 15, 1)]
+  [InlineData("lamps 12:1.0000 13:1.0000 14:0.0000 9:1.0000", 14, 0)]
+  [InlineData("lamps 521:1.0000 600:0.0000", 11, 1)]
+  [InlineData("lamps 521:0.0000 600:0.5000", 11, 1)]
+  [InlineData("lamps 521:0.0000 600:0.0000", 11, 0)]
+  public void TheMig21LightsFollowItsCockpit(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("MiG-21Bis", 0)!, State("MiG-21Bis", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
   [Fact]
   public void TheMi8LightsOnlyCautionFromItsFireLamp()
   {
