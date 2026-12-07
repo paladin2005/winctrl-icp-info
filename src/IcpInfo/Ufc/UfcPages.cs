@@ -31,15 +31,18 @@ internal static class UfcPages
   public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelShare(double capacityKilograms) =>
     state => FuelPage(state, state.Value("fuelint") is { } fuel && fuel <= LargestShare ? fuel * capacityKilograms : state.Value("fuelint"));
 
-  public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelGauge(GaugeScale scale, params int[] needles) => state =>
+  public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelGauge(GaugeScale scale, params int[] needles) =>
+    FuelGauges([.. needles.Select(arg => (arg, scale))]);
+
+  public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelGauges(params (int Arg, GaugeScale Scale)[] needles) => state =>
   {
     var page = new Dictionary<string, string>(StringComparer.Ordinal);
     if (state.Lamps is not { } args) return page;
     var total = 0.0;
-    foreach (var arg in needles)
+    foreach (var (arg, scale) in needles)
     {
       if (!args.TryGetValue(arg, out var position)) return page;
-      total += scale.Value(position);
+      total += Math.Max(0, scale.Value(position));
     }
 
     page["UFC_OptionDisplay1"] = FuelText(total);

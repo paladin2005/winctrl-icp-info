@@ -154,7 +154,8 @@ public class UfcPagesTests
   [InlineData("FW-190D9", "params BASE_SENSOR_FUEL_TOTAL:120.6000", "120")]
   [InlineData("Mi-24P", "params BASE_SENSOR_FUEL_TOTAL:1191.0000", "1191")]
   [InlineData("Mi-8MT", "params BASE_SENSOR_FUEL_TOTAL:772.0000", "772")]
-  public void TheFw190ShowsTheTotalFuelDcsPublishesInKilograms(string aircraft, string line, string text)
+  [InlineData("OH58D", "params BASE_SENSOR_FUEL_TOTAL:340.0000", "749")]
+  public void TheTotalFuelDcsPublishesShowsInTheAircraftsOwnUnits(string aircraft, string line, string text)
   {
     Assert.Equal(text, Page(aircraft, line, "fuelint 0.5000")["UFC_OptionDisplay1"]);
     Assert.Equal([UfcPages.FuelTotalParam], AircraftProfiles.Ufc(aircraft, 0)!.CockpitParams);
@@ -202,6 +203,23 @@ public class UfcPagesTests
   public void TheMirageF1ShowsItsFuelRemainingCounter(string aircraft, string drums, string text)
   {
     Assert.Equal(text, Page(aircraft, $"lamps {drums}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
+  [InlineData("92:1.0000 93:1.0000 96:1.0000 97:1.0000 94:1.0000 95:1.0000", "590")]
+  [InlineData("92:0.4850 93:0.4850 96:0.0000 97:0.0000 94:0.0000 95:-1.0000", "120")]
+  public void TheMosquitoAddsItsSixTankGaugesInGallons(string needles, string text)
+  {
+    Assert.Equal(text, Page("MosquitoFBMkVI", $"lamps {needles}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
+  [InlineData("P-47D-30", "109:1.0000 110:1.0000", "370")]
+  [InlineData("P-47D-40", "109:0.5060 110:0.0000", "150")]
+  [InlineData("P-47D-30bl1", "109:0.3470 110:0.5060", "150")]
+  public void TheP47AddsItsMainAndAuxiliaryTankGauges(string aircraft, string needles, string text)
+  {
+    Assert.Equal(text, Page(aircraft, $"lamps {needles}")["UFC_OptionDisplay1"]);
   }
 
   [Theory]

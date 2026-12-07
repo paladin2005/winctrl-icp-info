@@ -246,6 +246,18 @@ Option 1 shows the fuel in litres, read from the cockpit's own fuel gauge (0 to 
 
 Option 1 shows the cockpit's fuel remaining counter: the same number as in the cockpit. Flown: it matches the cockpit.
 
+### Mosquito FB Mk VI
+
+Option 1 shows the fuel in imperial gallons: the sum of its six tank gauges, each on its own scale. Flown: it matches the cockpit.
+
+### OH-58D Kiowa Warrior
+
+Option 1 shows the total fuel in pounds, as DCS publishes it. Flown.
+
+### P-47D (all variants)
+
+Option 1 shows the fuel in US gallons: the main and auxiliary tank gauges added up. Flown: it matches the cockpit.
+
 ### F-4E
 
 Option 1 shows the counter of the cockpit's fuel quantity indicator, in pounds: the same number as in the cockpit. Flown: it matches the cockpit.
@@ -298,6 +310,9 @@ Other aircraft use the PTO 2 lamps that mean the same thing in their cockpit:
 | MiG-15bis FC | CAUTION (the fire warning light: no master caution), gear handle (the EXTEND GEARS warning light, and red while the gear moves), LEFT, NOSE and RIGHT (the gear extended lamps), FLAPS (the flaps extended lamp). No hook. Flown: all of them follow the cockpit. |
 | MiG-21bis | CAUTION (the SORC central warning light), gear handle (the CHECK GEAR light, and red while the gear moves), NOSE, LEFT and RIGHT (the green gear down lamps), FLAPS (the flaps light, or the flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
 | Mirage F1 (CE, EE, BE) | CAUTION (the two PANNE master failure lights), gear handle (the U/C TRAIN warning light, and red while the gear moves), LEFT, NOSE and RIGHT (the green gear down lights), FLAPS (flaps out of the up position). No hook in the module. Flown: all of them follow the cockpit. |
+| Mosquito FB Mk VI | CAUTION (the two fuel pressure warning lights: no master caution), gear handle (red while the gear moves), LEFT and RIGHT (the green undercarriage down lights), NOSE (the tail wheel down), FLAPS (the flaps gauge out of the up position). No hook. Flown: all of them follow the cockpit. |
+| OH-58D Kiowa Warrior | None: no gear, flaps or hook, and its warnings and cautions only show on its multi-function display, drawn by the module's own code, which DCS does not publish. |
+| P-47D (D-30, D-30 bl1, D-40) | CAUTION (the fuel level warning and the turbo overspeed lights: no master caution), gear handle (red while the gear moves), NOSE, LEFT and RIGHT (its one green light: all the gear down and locked), FLAPS (flaps out of the up position). No hook. Flown: all of them follow the cockpit. |
 | F-4E | CAUTION (master caution), gear handle (its red light, and red while the gear moves), NOSE, LEFT and RIGHT (the gear windows show the wheel), FLAPS (the flaps window out of UP), HOOK (the HOOK DOWN light). Flown: all of them follow the cockpit. |
 | MiG-29A, MiG-29G, MiG-29S (Flaming Cliffs) | The same as the A-10A. No hook. Flown in the MiG-29A. |
 | F-15C (Flaming Cliffs) | The same as the A-10A. No HOOK: DCS has no command to lower the F-15C's hook. |
@@ -324,6 +339,8 @@ Some aircraft have their own profile in ICP Info (which cockpit animation drives
 | F-5E | Own profile | Afterburner notch |
 | MiG-15bis FC | Own profile | Toe brakes from the cockpit's brake pressure gauges |
 | F-86F FC | Own profile | Not flown yet |
+| Mosquito FB Mk VI | Own profile | WEP mark on the throttle (75%, as DCS's own box), toe brakes from the cockpit's brake pressure gauges |
+| OH-58D Kiowa Warrior | Own profile | Collective, trim "x"; no brakes drawn (skids) |
 | MiG-21bis | Own profile | Throttle from your own controller (the module does not publish its throttle lever), its one brake lever in both brake lanes |
 | Mirage F1 (EE, CE, BE) | Own profile | Afterburner notch, parking brake "B", trim "x" |
 | A-10A, F-15C | Generic values | Toe brakes from your own pedals (these aircraft do not publish them) |

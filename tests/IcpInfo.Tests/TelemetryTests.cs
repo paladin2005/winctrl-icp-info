@@ -247,6 +247,39 @@ public class TelemetryTests
   }
 
   [Fact]
+  public void TheMosquitoReversesItsGenericStickAndReadsItsRudderAndBrakesFromTheCockpit()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft MosquitoFBMkVI\nparams BASE_SENSOR_STICK_ROLL_NORMED:1.0000 BASE_SENSOR_STICK_PITCH_NORMED:-1.0000 BASE_SENSOR_LEFT_THROTTLE_POS:0.5000 BASE_SENSOR_RIGHT_THROTTLE_POS:0.6000\nargs 249:1.0000 86:0.6500 87:0.3250")!;
+    var raw = new ControlValues(null, null, null, [null], null, null, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(0, values.Roll);
+    Assert.Equal(1, values.Pitch);
+    Assert.Equal(1, values.Rudder);
+    Assert.Equal([0.5, 0.6], values.Throttles);
+    Assert.Equal(1, values.BrakeLeft!.Value, 4);
+    Assert.Equal(0.5, values.BrakeRight!.Value, 4);
+    Assert.Equal(0.75, values.Detents!.Single(), 4);
+  }
+
+  [Fact]
+  public void TheKiowaReadsItsCyclicPedalsAndCollectiveFromTheCockpit()
+  {
+    var state = DcsState.Parse("icpinfo 1\naircraft OH58D\nargs 1:-1.0000 2:1.0000 3:0.4000 8:1.0000 53:-0.4000")!;
+    var raw = new ControlValues(null, null, 0.3, [null], 0.6, 0.4, null, false);
+
+    var values = DcsControls.Read(state, raw);
+
+    Assert.Equal(1, values.Roll);
+    Assert.Equal(0, values.Pitch);
+    Assert.Equal(0.4, values.Collective);
+    Assert.True(values.ShowCollective);
+    Assert.Equal(0.3, values.Rudder!.Value, 4);
+    Assert.Null(values.BrakeLeft);
+  }
+
+  [Fact]
   public void TheMig21DrawsItsStickFromTheCockpitAndItsThrottleFromYourController()
   {
     var state = DcsState.Parse("icpinfo 1NLaircraft MiG-21BisNLargs 2:1.0000 3:-0.8000 4:0.0000 381:1.0000 426:0.5000".Replace("NL", "\n"))!;
@@ -289,7 +322,8 @@ public class TelemetryTests
   [Theory]
   [InlineData("MiG-29A")]
   [InlineData("MiG-29S")]
-  public void TheMig29BrakeLeverCannotBeReadSoNoBrakeIsDrawn(string aircraft)
+  [InlineData("OH58D")]
+  public void AircraftWithoutReadableBrakesDrawNone(string aircraft)
   {
     var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 leftWheelBrakePedalPos:0.0000")!;
     var raw = new ControlValues(null, null, null, [null], 0.6, 0.4, null, false);

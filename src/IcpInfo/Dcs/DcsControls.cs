@@ -38,7 +38,7 @@ internal static class DcsControls
     if (profile is { ShortName: null } && !brakesMove) profile = profile with { BrakeLeft = null, BrakeRight = null };
     var values = profile is null ? raw : FromProfile(state, profile, raw);
     if (profile is { ShortName: null } && reversed is { Count: > 0 }) values = Reverse(values, reversed);
-    if (AircraftProfiles.HasUnreadableBrakes(state.Aircraft)) values = values with { BrakeLeft = null, BrakeRight = null };
+    if (AircraftProfiles.HidesBrakes(state.Aircraft)) values = values with { BrakeLeft = null, BrakeRight = null };
     var parking = AircraftProfiles.ParkingBrake(state.Aircraft, state.Seat);
     var mark = (profile?.AfterburnerDetent ?? new ParamAxis("throttle_AB_detentPos", 0, 1)).Raw(state) is { } published and > 0
       ? published
