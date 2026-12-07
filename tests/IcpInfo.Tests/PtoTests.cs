@@ -259,6 +259,25 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Theory]
+  [InlineData("FW-190A8", "lamps 100:0.0000 101:1.0000", 4, 1)]
+  [InlineData("FW-190D9", "lamps 100:1.0000 101:0.0000", 4, 1)]
+  [InlineData("FW-190A8", "lamps 69:1.0000 71:0.0000", 15, 1)]
+  [InlineData("FW-190A8", "lamps 69:1.0000 71:0.0000", 14, 0)]
+  [InlineData("FW-190A8", "gear 1.0000", 12, 1)]
+  [InlineData("FW-190A8", "gear 0.5000", 1, 255)]
+  [InlineData("FW-190A8", "lamps 72:0.0000 73:1.0000 74:0.0000", 11, 1)]
+  [InlineData("FW-190D9", "lamps 72:0.0000 73:0.0000 74:1.0000", 11, 1)]
+  [InlineData("FW-190A8", "lamps 72:1.0000 73:0.0000 74:0.0000", 11, 0)]
+  public void TheFw190LightsFollowItsCockpit(string aircraft, string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps(aircraft, 0)!, State(aircraft, line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
   [Fact]
   public void ValueLampsAskDcsForNoCockpitArgs()
   {

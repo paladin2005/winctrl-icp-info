@@ -22,8 +22,11 @@ internal static class UfcPages
   private const double LargestShare = 1.05;
   private const double SpeedBrakeShown = 0.02;
   public const string SpeedBrakeParam = "BASE_SENSOR_SPEED_BRAKE_POS";
+  public const string FuelTotalParam = "BASE_SENSOR_FUEL_TOTAL";
 
   public static Dictionary<string, string> Fuel(DcsState state) => FuelPage(state, state.Value("fuel"));
+
+  public static Dictionary<string, string> FuelTotal(DcsState state) => FuelPage(state, state.Params.TryGetValue(FuelTotalParam, out var kilograms) ? kilograms : null);
 
   public static Func<DcsState, IReadOnlyDictionary<string, string>?> FuelShare(double capacityKilograms) =>
     state => FuelPage(state, state.Value("fuelint") is { } fuel && fuel <= LargestShare ? fuel * capacityKilograms : state.Value("fuelint"));
