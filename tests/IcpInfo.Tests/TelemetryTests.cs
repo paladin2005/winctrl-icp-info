@@ -174,6 +174,7 @@ public class TelemetryTests
     Assert.Equal(0.7778, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft F-5E-3")!, raw).Detents!.Single(), 4);
     Assert.Null(raw.Detents);
     Assert.Equal(0.83, DcsControls.Read(DcsState.Parse("icpinfo 1" + (char)10 + "aircraft F-4E-45MC")!, raw).Detents!.Single(), 4);
+    Assert.Equal(0.67, DcsControls.Read(DcsState.Parse("icpinfo 1\naircraft MiG-29S\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.1000 BASE_SENSOR_LEFT_THROTTLE_POS:0.5000")!, raw).Detents!.Single(), 4);
     Assert.Contains("throttle_AB_detentPos", AircraftProfiles.Params("Mirage-F1CE", 0));
   }
 
@@ -283,6 +284,20 @@ public class TelemetryTests
   public void AsymmetricStickTravelMapsEachSideToItsEnd(double arg, double expected)
   {
     Assert.Equal(expected, new ArgAxis(74, -0.29, 1) { Knee = (0, 0.5) }.Normalize(arg), 4);
+  }
+
+  [Theory]
+  [InlineData("MiG-29A")]
+  [InlineData("MiG-29S")]
+  public void TheMig29BrakeLeverCannotBeReadSoNoBrakeIsDrawn(string aircraft)
+  {
+    var state = DcsState.Parse($"icpinfo 1\naircraft {aircraft}\nparams BASE_SENSOR_STICK_ROLL_NORMED:0.2000 leftWheelBrakePedalPos:0.0000")!;
+    var raw = new ControlValues(null, null, null, [null], 0.6, 0.4, null, false);
+
+    var values = DcsControls.Read(state, raw, brakesMove: false);
+
+    Assert.Null(values.BrakeLeft);
+    Assert.Null(values.BrakeRight);
   }
 
   [Fact]

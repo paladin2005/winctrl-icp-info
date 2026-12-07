@@ -136,6 +136,12 @@ public class PtoTests
     Assert.Equal(lit, values[led]);
   }
 
+  [Fact]
+  public void EveryMig29UsesTheFlamingCliffsLamps()
+  {
+    Assert.All(new[] { "MiG-29A", "MiG-29G", "MiG-29S" }, aircraft => Assert.Same(AircraftProfiles.PanelLamps("A-10A", 0), AircraftProfiles.PanelLamps(aircraft, 0)));
+  }
+
   [Theory]
   [InlineData("hook 1.0000", 17, 0)]
   [InlineData("gear 1.0000", 12, 1)]
@@ -349,6 +355,25 @@ public class PtoTests
     var values = new byte[PtoProtocol.LedCount];
 
     PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("MiG-21Bis", 0)!, State("MiG-21Bis", line), values);
+
+    Assert.Equal(lit, values[led]);
+  }
+
+  [Theory]
+  [InlineData("lamps 921:1.0000 923:0.0000", 4, 1)]
+  [InlineData("lamps 921:0.0000 923:1.0000", 4, 1)]
+  [InlineData("lamps 929:1.0000", 1, 255)]
+  [InlineData("gear 0.5000", 1, 255)]
+  [InlineData("lamps 1090:1.0000 1092:1.0000 1093:0.0000", 15, 1)]
+  [InlineData("lamps 1090:1.0000 1092:1.0000 1093:0.0000", 12, 1)]
+  [InlineData("lamps 1090:1.0000 1092:1.0000 1093:0.0000", 14, 0)]
+  [InlineData("flaps 0.5000", 11, 1)]
+  [InlineData("flaps 0.0000", 11, 0)]
+  public void TheMirageF1LightsFollowItsCockpit(string line, int led, int lit)
+  {
+    var values = new byte[PtoProtocol.LedCount];
+
+    PtoProtocol.Evaluate(AircraftProfiles.PanelLamps("Mirage-F1CE", 0)!, State("Mirage-F1CE", line), values);
 
     Assert.Equal(lit, values[led]);
   }

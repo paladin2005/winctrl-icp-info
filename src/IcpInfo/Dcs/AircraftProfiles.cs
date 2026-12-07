@@ -175,6 +175,8 @@ internal static class AircraftProfiles
     (Name("^AH-64D"), null, new(null, UfcLayout, UfcPages.FuelShare(1140), [])),
     (Name("^A-10A"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
     (Name("^F-15C"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
+    (Name("^MiG-29"), null, new(null, UfcLayout, UfcPages.Fuel, [])),
+    (Name("^Mirage-F1"), null, new(null, UfcLayout, UfcPages.FuelCounter((1146, 1000), (1147, 100), (1148, 10), (1149, 1)), [1146, 1147, 1148, 1149])),
     (Name("^A-10C"), null, new(null, UfcLayout, UfcPages.FuelShare(5029), [])),
     (Name("^F-16C"), null, new(null, UfcLayout, UfcPages.WithSpeedBrake(UfcPages.FuelCounter((730, 10000), (731, 1000), (732, 100))), [730, 731, 732], [UfcPages.SpeedBrakeParam])),
     (Name("^AV8BNA"), null, new(null, UfcLayout, UfcPages.FuelShare(3519.423), [])),
@@ -231,6 +233,7 @@ internal static class AircraftProfiles
     (Name("^M-2000C"), null, [new(PtoProtocol.GearHandleLight, 405, LampKind.Dimmer, Inverted: true)]),
     (Name("^A-10A"), null, FlamingCliffsLamps),
     (Name("^F-15C"), null, FlamingCliffsLamps),
+    (Name("^MiG-29"), null, FlamingCliffsLamps),
     (Name("^Bf-109K-4"), null, [new(4, 135), Mech(11, "flaps", threshold: 0.02), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 57), new(14, 58), Mech(12, "gear", threshold: 0.98)]),
     (Name("^CH-47F"), null, [new(4, 1394), new(4, 1392)]),
     (Name("^F-5E"), null, [new(PtoProtocol.GearHandleLight, 96, LampKind.Dimmer), new(4, 169), new(12, 54), new(15, 53), new(14, 55), new(11, 51, Threshold: 0.01), new(17, 90)]),
@@ -243,6 +246,7 @@ internal static class AircraftProfiles
     (Name("^Mi-8MT"), null, [new(4, 74)]),
     (Name("^MiG-15bis"), null, [new(4, 135), new(PtoProtocol.GearHandleLight, 53, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 75), new(12, 77), new(14, 79), new(11, 59)]),
     (Name("^MiG-21Bis"), null, [new(4, 542), new(PtoProtocol.GearHandleLight, 520, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(12, 12), new(15, 13), new(14, 14), new(11, 521), new(11, 600, Threshold: 0.02)]),
+    (Name("^Mirage-F1"), null, [new(4, 921), new(4, 923), new(PtoProtocol.GearHandleLight, 929, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(15, 1090), new(12, 1092), new(14, 1093), Mech(11, "flaps", threshold: 0.02)]),
     (Name("^F-4E"), null, [new(PtoProtocol.GearHandleLight, 66, LampKind.Dimmer), Mech(PtoProtocol.GearHandleLight, "gear", LampKind.Moving), new(4, 218), new(12, 51, Threshold: 0.75), new(15, 52, Threshold: 0.75), new(14, 50, Threshold: 0.75), new(11, 226, Threshold: 0.02), new(17, 2578)]),
     (Name("^AH-64D"), 0, [new(4, 425), new(8, 407), new(7, 408), new(10, 409), new(9, 410)]),
     (Name("^AH-64D"), 1, [new(4, 808), new(8, 430), new(7, 431), new(10, 432), new(9, 433)]),
@@ -254,6 +258,7 @@ internal static class AircraftProfiles
     (Name("^F-5E"), 0.83),
     (Name("^F-16C"), 0.775),
     (Name("^F-4E"), 0.6),
+    (Name("^MiG-29"), 0.67),
   ];
 
   private static readonly (Regex Name, StabilizerScale Scale)[] StabilizerTrims =
@@ -262,6 +267,7 @@ internal static class AircraftProfiles
   ];
 
   private static readonly Regex Helicopters = Name("^(UH-1H|Mi-8|Mi-24|Ka-50|AH-64|SA342|CH-47|OH-58|UH-60)");
+  private static readonly Regex[] UnreadableBrakes = [Name("^MiG-29")];
   private static readonly Regex[] MetricAircraft = [Name("^MiG-"), Name("^Su-"), Name("^Ka-"), Name("^Mi-"), Name("^Yak-"), Name("^L-39"), Name("^J-11"), Name("^Bf-109"), Name("^FW-190"), Name("^I-16"), Name("^An-"), Name("^Il-"), Name("^Tu-")];
   private static readonly Regex[] MphAircraft = [Name("^P-51"), Name("^TF-51"), Name("^P-47"), Name("^Spitfire"), Name("^Mosquito")];
 
@@ -324,6 +330,8 @@ internal static class AircraftProfiles
   public static PanelLamp[]? PanelLamps(string? aircraft, int seat) => First(PanelLampSources, aircraft, seat);
 
   private static PanelLamp Mech(int led, string value, LampKind kind = LampKind.Indicator, double threshold = 0.5) => new(led, 0, kind, threshold, Value: value);
+
+  public static bool HasUnreadableBrakes(string? aircraft) => aircraft is not null && UnreadableBrakes.Any(r => r.IsMatch(aircraft));
 
   public static double? AfterburnerMark(string? aircraft)
   {

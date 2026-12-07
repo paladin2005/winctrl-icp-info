@@ -197,6 +197,14 @@ public class UfcPagesTests
   }
 
   [Theory]
+  [InlineData("Mirage-F1EE", "1146:0.2000 1147:0.6000 1148:0.8000 1149:0.5000", "2685")]
+  [InlineData("Mirage-F1BE", "1146:0.0000 1147:0.9000 1148:0.0000 1149:0.0000", "900")]
+  public void TheMirageF1ShowsItsFuelRemainingCounter(string aircraft, string drums, string text)
+  {
+    Assert.Equal(text, Page(aircraft, $"lamps {drums}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
   [InlineData("722:0.0000 721:0.5000 720:0.4000 719:0.8000", "5480")]
   [InlineData("722:0.1000 721:0.2000 720:0.5000 719:0.3000", "12K")]
   public void ThePhantomShowsItsFuelCounter(string drums, string text)
@@ -211,6 +219,15 @@ public class UfcPagesTests
   public void TheChinookFuelIsAShareOfItsTank(string share, string text)
   {
     Assert.Equal(text, Page("CH-47F", $"fuelint {share}")["UFC_OptionDisplay1"]);
+  }
+
+  [Theory]
+  [InlineData("MiG-29A")]
+  [InlineData("MiG-29G")]
+  [InlineData("MiG-29S")]
+  public void TheMig29ShowsItsFuelInKilograms(string aircraft)
+  {
+    Assert.Equal("3380", Page(aircraft, "fuel 3380.4000")["UFC_OptionDisplay1"]);
   }
 
   [Theory]
