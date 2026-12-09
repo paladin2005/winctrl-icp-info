@@ -8,6 +8,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
   private const string ClassName = "IcpInfoTray";
   private const uint TrayCallback = Native.WmApp + 1;
   private const uint StatusChangedMessage = Native.WmApp + 2;
+  private const uint MapChangedMessage = Native.WmApp + 3;
   private const uint CommandPause = 1;
   private const uint CommandSettings = 2;
   private const uint CommandControllers = 3;
@@ -23,6 +24,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
 
   private readonly Indicator _indicator = new(settingsFile, developer);
   private readonly CancellationTokenSource _stop = new();
+  private MapWindow? _map;
   private Thread? _thread;
   private nint _window;
   private nint _icon;
@@ -47,6 +49,8 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
     _icon = AppIcon.Load(Native.GetSystemMetrics(Native.SmCxSmIcon));
     NotifyIcon(Native.NimAdd);
     _indicator.StatusChanged += () => Native.PostMessage(_window, StatusChangedMessage, 0, 0);
+    _map = new MapWindow(developer, () => Native.PostMessage(_window, MapChangedMessage, 0, 0));
+    _indicator.MapChanged += () => Native.PostMessage(_window, MapChangedMessage, 0, 0);
     _thread = new Thread(() => _indicator.Run(_stop.Token)) { IsBackground = true, Name = "Indicator" };
     _thread.Start();
     Log.Write("Running in the notification area");
@@ -88,6 +92,9 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
         return 0;
       case StatusChangedMessage:
         NotifyIcon(Native.NimModify);
+        return 0;
+      case MapChangedMessage:
+        _map?.Update(_indicator.Map);
         return 0;
       case Native.WmDisplayChange:
         _indicator.CheckDisplays();
@@ -269,6 +276,7 @@ internal sealed unsafe class TrayApp(SettingsFile settingsFile, bool developer)
     _stopped = true;
     _stop.Cancel();
     _thread?.Join(TimeSpan.FromSeconds(3));
+    _map?.Destroy();
 
     var data = new Native.NotifyIconData { Size = (uint)sizeof(Native.NotifyIconData), Window = _window, Id = 1 };
     Native.ShellNotifyIcon(Native.NimDelete, &data);

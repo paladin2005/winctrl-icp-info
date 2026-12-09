@@ -8,6 +8,7 @@ A small Windows tray app for the **WinWing ViperAce ICP** (the WINCTRL F-16 ICP)
 - If you also have a WinWing CarrierAce UFC: in the DCS F/A-18C it shows the cockpit UFC (scratchpad, options and comm channels), in the F-16C the fuel and an open speedbrake, and in about 30 other modules the fuel. No SimAppPro needed.
 - If you have a WinWing CarrierAce PTO 2: in the DCS F/A-18C its lamps follow the cockpit like with SimAppPro, and in about 30 other modules they show the master caution, flaps, gear and hook. No SimAppPro needed either.
 - If you play DCS on more than one screen, for example with WinWing MFD screens: it writes its own DCS monitor setup and keeps the DCS window right after a session without those screens, so SimAppPro's MFD setup is not needed. Off unless you turn it on.
+- On a spare cockpit screen (a centre MFD, for example) it can draw a moving map with your aircraft, the airfields and their beacons, in the aircraft that show nothing there. Off unless you turn it on.
 
 ![ICP Info in the F/A-18C](docs/images/dcs-fa18c.png)
 
@@ -29,6 +30,7 @@ What changed in each version: [CHANGELOG](CHANGELOG.md).
 - [The UFC](#the-ufc)
 - [The PTO 2 lamps](#the-pto-2-lamps)
 - [DCS on more than one screen](#dcs-on-more-than-one-screen)
+- [The map](#the-map)
 - [Aircraft](#aircraft)
   - [Aircraft not tested yet](#aircraft-not-tested-yet) (how you can help)
 - [Settings](#settings)
@@ -368,6 +370,53 @@ The details of every check and every change are in `IcpInfo.log`.
 
 This was tested with two WinWing MFD screens under a 4K screen, in the F-16C, including a DCS session with the MFD screens off in between. The "3Camera" mode of SimAppPro (three views side by side, for three screens in a row) is not supported.
 
+## The map
+
+Most aircraft have nothing to show on a centre MFD screen: only the F/A-18C (AMPCD), the F-16C (EHSI) and a few others do. With `dcsMap` on, ICP Info draws a moving map there instead: a small window without borders over the DCS window, which never takes the keyboard or the mouse from DCS.
+
+- **The map** fills the screen, with your aircraft in the middle and north up, like DCS's F10 map (or your heading up, `"northUp": false`).
+- **A corner box** shows flight data, the same values as the text on the ICP (`"lines"`).
+- **Airfields** are drawn like on DCS's F10 map: a blue circle with a white bar along the runway, the name, and its TACAN channel or frequency when you zoom in. DCS gives the airfields of the map you fly, and the beacons come from the map files of your DCS install.
+- **Beacons** away from airfields (VOR, TACAN, NDB, RSBN) show with their callsign and frequency or channel.
+- **Range rings**, in nautical miles, or kilometres in the aircraft that use them.
+- **Nearest airfield**, at the bottom: its name, bearing, distance and beacon.
+- **Your route**, in the aircraft where DCS gives it to export scripts. It did not in the F-16C, so there the map has no route.
+
+Bearings on the map are true, not magnetic. Other aircraft and units are never shown.
+
+### The views
+
+Three buttons choose what the screen shows, and two more the zoom. A switch that stays in place works too, and then its position is the view. The defaults are the side switch and buttons of a WinWing MFD1-C button panel:
+
+| Button | Default | What it does |
+|---|---|---|
+| `topographic` | 47 | The topographic map |
+| `off` | 46 | Nothing: the aircraft's own display shows, if it has one |
+| `satellite` | 45 | The satellite map |
+| `zoomIn`, `zoomOut` | 43, 44 | Zoom |
+
+`"aircraftDisplayIn"` lists the aircraft whose own display always stays, whatever the switch says: `[ "*" ]` (the default) is every aircraft that draws on that screen, `[ "FA-18C" ]` only the Hornet, `[ ]` none. The map only appears inside a mission.
+
+### Where the map pictures come from
+
+The map is made of small pictures (tiles) that ICP Info downloads from the internet while you fly, a few at a time and only for the area on screen. This is the only time ICP Info uses the internet, and only with `dcsMap` on. A request carries the tile's number and the name "ICPInfo", nothing about you. Tiles are kept in the `map-cache` folder next to the exe (500 MB at most by default), so an area you have flown before needs no internet.
+
+| View | Source | Terms |
+|---|---|---|
+| Topographic | [OpenTopoMap](https://opentopomap.org): map data (c) OpenStreetMap contributors, SRTM; map style (c) OpenTopoMap (CC-BY-SA) | Free with this credit; no bulk downloads |
+| Satellite | [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024) | Free for non-commercial use with this credit (CC BY-NC-SA 4.0) |
+
+The credit shows at the bottom of the map. You can use other sources: put their address in `"topographic"` or `"satellite"`, after reading their terms. The pictures are of today's world, so in a WWII or Cold War map you see the region as it is now.
+
+### Setting it up
+
+1. Set up [`dcsDisplays`](#dcs-on-more-than-one-screen) first: the map uses it to know which aircraft draw on that screen.
+2. Find the part of the screen you can see through the bezel: `IcpInfo.exe --screen-test` draws rulers on your cockpit screens for a minute, with the distance to each edge in pixels. Read the smallest number you can see on each side.
+3. In `IcpInfo.jsonc`, in `dcsMap`, set `"area"` to that part (`"x,y,widthxheight"` in Windows desktop pixels) and `"enabled": true`.
+4. If your buttons are not a WinWing MFD1-C's, set `"buttonsUsb"` (**Show controllers** lists the id) and the button numbers, as DCS numbers them.
+
+Drawing the map takes about 5 ms, five times a second, on one CPU core, and no GPU (measured in flight, also on a busy multiplayer server). This was tested on a centre WinWing MFD screen under a 4K screen.
+
 ## Aircraft
 
 Some aircraft have their own profile in ICP Info (which cockpit animation drives the stick, the throttles and so on). Most others publish DCS's generic cockpit values, which ICP Info reads by itself. These aircraft have been flown with ICP Info:
@@ -440,6 +489,7 @@ With those files I can see which cockpit animations and values follow each of yo
 | `dcsDisplays.gameScreen` | none | The screen with the 3D view and the menus, `"x,y,widthxheight"` in Windows desktop pixels. Needed when `check` is not `off`. |
 | `dcsDisplays.cockpitScreens` | `[ ]` | The other screens the DCS window covers. |
 | `dcsDisplays.viewports` | `{ }` | Where DCS draws each cockpit display, by its DCS name, for example `{ "LEFT_MFCD": "8,2416,752x762" }`. Each one must be inside the game screen or one cockpit screen. |
+| `dcsMap` | off | The moving map: `enabled`, `area`, `view`, `zoom`, `northUp`, `lines`, `layers`, `aircraftDisplayIn`, `buttonsUsb`, `buttons`, `topographic`, `satellite`, `cacheMb`. See [The map](#the-map); each one is explained in the settings file. |
 | `telemetry.units` | all `"auto"` | `speed`: `kt`, `kmh`, `mph`. `altitude`: `ft`, `m`. `verticalSpeed`: `fpm`, `mps`. `fuel`: `lb`, `kg`. `auto` uses the aircraft's own units: km/h and meters in Soviet and Russian aircraft and the German WWII fighters, mph in the P-51, P-47, Spitfire and Mosquito, knots and feet in the rest. |
 
 ### Controllers
@@ -480,6 +530,7 @@ Without arguments `IcpInfo.exe` runs in the tray. The options are mostly for tes
 | `IcpInfo.exe --dev` | The tray app with developer tools: a **Discover cockpit controls (this flight)** item in the menu, extra lines in the log, and diagnostic dumps in `Saved Games\DCS\Logs`. Without `--dev` none of this is written. |
 | `IcpInfo.exe --list` | The **Show controllers** report, to the console. |
 | `IcpInfo.exe --displays` | The **Show displays** report, to the console. It changes nothing. |
+| `IcpInfo.exe --screen-test 60` | Draws rulers on the cockpit screens of `dcsDisplays` for 60 seconds, to find the part you can see through the bezel. |
 | `IcpInfo.exe --install-dcs` | The same as **Install DCS export**. |
 | `IcpInfo.exe --remove-dcs` | The same as **Remove DCS export**. |
 | `IcpInfo.exe --test 60` | Draws for 60 seconds without the tray icon, with the log in the console. Ctrl+C stops it. Add `--dev` for the diagnostics, and `--discover` to discover cockpit controls during it. |
@@ -499,6 +550,7 @@ Next to `IcpInfo.exe`:
 | `IcpInfo.learned.json` | The reversed axes learned per aircraft. Managed by ICP Info. |
 | `controllers.txt` | The last **Show controllers** report. |
 | `displays.txt` | The last **Show displays** report. |
+| `map-cache` | The map pictures already downloaded, only with `dcsMap` on. You can delete it at any time. |
 
 In `Saved Games\DCS`, only after **Install DCS export**:
 
@@ -517,7 +569,7 @@ In `Saved Games\DCS\Config`, only with `dcsDisplays` on (see [DCS on more than o
 | `appSettings.lua`, `options.lua` | DCS's own files: only the window size and the resolution are changed, while DCS uses the "ICP Info" monitor setup. |
 | `options.lua.bak-icpinfo` | A copy of `options.lua` from before ICP Info first changed it. |
 
-ICP Info writes nothing else: no registry keys, no services, no scheduled tasks, no startup entries, no updates.
+ICP Info writes nothing else: no registry keys, no services, no scheduled tasks, no startup entries, no updates. It uses the internet only for the map pictures, and only with `dcsMap` on.
 
 ## Troubleshooting
 
@@ -562,6 +614,7 @@ The app icon comes from `tools/make-icon.py` and the pictures in this page from 
 - **The PTO 2 lamps.** ICP Info tells the script which cockpit lamp animations to read (in the Flaming Cliffs aircraft, which have no readable cockpit, DCS's gear, flaps and master warning values instead) and turns each into an on or off for its PTO 2 lamp, writing only the lamps that changed. Like the UFC writes, these change only what the lamps show, nothing is saved in the panel.
 - **The UFC.** In the F/A-18C the script reads the UFC's fields from DCS (`list_indication`, field by field); in the other aircraft ICP Info shows the fuel, read from the cockpit's own fuel gauges or counters where it can, else from DCS's fuel values. ICP Info turns each character into the segments of its window and writes only the parts of the display that changed, in small HID reports. The writes only change what the display shows: nothing is saved in the UFC. The segment map comes from dcs-signal-converter.
 - **DCS on more than one screen.** ICP Info writes its monitor setup in DCS's Lua format, and edits only the window size in `appSettings.lua` and the resolution values in `options.lua`, keeping every other byte. Windows' screen positions come from `EnumDisplaySettings`, and Windows tells ICP Info when they change.
+- **The map.** A borderless window that stays on top and never takes the focus, drawn with GDI+ (part of Windows). The position, heading and airfields come from the export script; tiles are standard web map tiles, downloaded in the background and kept on disk.
 - **No UI framework.** Plain Win32 through P/Invoke for the tray icon and menu, which keeps the app small and light.
 
 ## License and credits

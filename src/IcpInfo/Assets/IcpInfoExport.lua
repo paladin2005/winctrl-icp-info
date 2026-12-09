@@ -414,6 +414,8 @@ local function probe(device, lines)
   if #values > 0 then lines[#lines + 1] = 'probe ' .. table.concat(values, ' ') end
 end
 
+local routeTick = 0
+
 local function state(self)
   local lines = { 'icpinfo 1', 'aircraft ' .. tostring(self.Name) }
   add(lines, 'seat', call('LoGetPlayerSeat'))
@@ -427,6 +429,14 @@ local function state(self)
   add(lines, 'ralt', call('LoGetRadarAltimeter'))
   add(lines, 'vs', call('LoGetVerticalVelocity'))
   add(lines, 'hdg', call('LoGetMagneticYaw'))
+  add(lines, 'thdg', self.Heading)
+  if type(self.LatLongAlt) == 'table' then
+    local latitude, longitude = number(self.LatLongAlt.Lat), number(self.LatLongAlt.Long)
+    if latitude and longitude then
+      lines[#lines + 1] = 'lat ' .. string.format('%.6f', latitude)
+      lines[#lines + 1] = 'lon ' .. string.format('%.6f', longitude)
+    end
+  end
   local acceleration = call('LoGetAccelerationUnits')
   if acceleration then add(lines, 'g', acceleration.y) end
   add(lines, 'aoa', call('LoGetAngleOfAttack'))
@@ -457,6 +467,49 @@ local function state(self)
   local start = call('LoGetMissionStartTime')
   local now = call('LoGetModelTime')
   if start and now then add(lines, 'clock', start + now) end
+  routeTick = routeTick + 1
+  if routeTick % 200 == 1 then
+    local objects = call('LoGetWorldObjects', 'airdromes')
+    local entries = {}
+    local own = type(self.LatLongAlt) == 'table' and self.LatLongAlt or {}
+    local ownLatitude, ownLongitude = number(own.Lat), number(own.Long)
+    if type(objects) == 'table' and ownLatitude and ownLongitude then
+      local widen = math.cos(math.rad(ownLatitude))
+      for _, object in pairs(objects) do
+        local geo = type(object) == 'table' and object.LatLongAlt
+        local near = type(geo) == 'table' and number(geo.Lat) and number(geo.Long)
+          and math.abs(geo.Lat - ownLatitude) < 2.25 and math.abs(geo.Long - ownLongitude) * widen < 2.25
+        if near and #entries < 250 then
+          local name = (tostring(object.Name or ''):gsub('[|;%c]', ' '))
+          entries[#entries + 1] = string.format('%.5f|%.5f|%.1f|%s', geo.Lat, geo.Long, math.deg(number(object.Heading) or 0), name)
+        end
+      end
+      if #entries > 0 then lines[#lines + 1] = 'airdromes ' .. table.concat(entries, ';') end
+    end
+    add(lines, 'airdromecount', type(objects) == 'table' and #entries or -1)
+  end
+  if routeTick % 40 == 1 then
+    local route = call('LoGetRoute')
+    add(lines, 'routepoints', type(_G.LoGetRoute) ~= 'function' and -2 or type(route) ~= 'table' and -1 or type(route.route) ~= 'table' and -3 or #route.route)
+    if type(route) == 'table' and type(route.route) == 'table' then
+      local points = {}
+      for index, point in ipairs(route.route) do
+        local world = type(point) == 'table' and point.world_point
+        if index <= 60 and type(world) == 'table' then
+          local convert = _G.LoLoCoordinatesToGeoCoordinates
+          if type(convert) == 'function' then
+            local succeeded, first, second = pcall(convert, world.x, world.z)
+            if succeeded and type(first) == 'table' then first, second = first.latitude, first.longitude end
+            if succeeded and number(first) and number(second) then
+              points[#points + 1] = string.format('%.5f,%.5f', first, second)
+            end
+          end
+        end
+      end
+      if #points > 0 then lines[#lines + 1] = 'route ' .. table.concat(points, ' ') end
+      if type(route.goto_point) == 'table' then add(lines, 'goto', route.goto_point.this_point_num) end
+    end
+  end
   if type(get_param_handle) == 'function' then lines[#lines + 1] = 'paramhandles 1' end
 
   readParams(lines)

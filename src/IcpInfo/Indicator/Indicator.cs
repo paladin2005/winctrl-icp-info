@@ -27,6 +27,7 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   private volatile bool _displaysCheck = true;
   private volatile bool _displaysFix;
   private volatile bool _dcsRunning;
+  private volatile MapView? _map;
 
   public event Action? StatusChanged;
 
@@ -41,6 +42,10 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
   public DcsDisplayResult? Displays => _displays;
 
   public bool DcsRunning => _dcsRunning;
+
+  public MapView? Map => _map;
+
+  public event Action? MapChanged;
 
   public void CheckDisplays()
   {
@@ -106,6 +111,21 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
     string? processPause = null;
     var simAppProRunning = false;
     var dcsRunning = false;
+    Controller? mapButtons = null;
+    var mapHeld = new HashSet<int>();
+    DcsDisplayLayout? mapLayout = null;
+    var mapMode = "telemetry";
+    var mapZoom = 9;
+    var mapText = "";
+    (double? Latitude, double? Longitude, double Heading) mapPosition = (null, null, 0);
+    IReadOnlyList<(double Latitude, double Longitude)>? mapRoute = null;
+    int? mapGoto = null;
+    var mapSpeed = 0.0;
+    IReadOnlyList<MapPoint>? mapAirfields = null;
+    (double?, double?) mapCounts = (null, null);
+    string? mapRouteAircraft = null;
+    long nextMapButtonsTry = 0;
+    long nextMapText = 0;
     string? displayLines = null;
     DedSource? dedRequested = null;
     long nextDedRequest = 0;
@@ -148,6 +168,12 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
               nextDisplayTry = 0;
               nextTelemetryText = 0;
               _displaysCheck = true;
+              mapLayout = settings.DcsDisplays.Layout();
+              mapMode = settings.DcsMap.StartView;
+              mapZoom = settings.DcsMap.Zoom;
+              mapButtons?.Dispose();
+              mapButtons = null;
+              nextMapButtonsTry = 0;
               Log.Write($"Settings loaded from {settingsFile.Path} (mode {_mode})");
             }
             else
@@ -229,6 +255,101 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
         {
           _ptoStatus = ptoStatus;
           PanelStatusChanged("PTO2", ptoStatus);
+        }
+
+
+        MapView? mapView = null;
+        if (settings?.DcsMap is { Enabled: true } mapSettings && mapSettings.ParsedArea is { } mapArea && dcs is not null && aircraft is not null && !panelsPaused && !(mapSettings.KeepsAircraftDisplay(aircraft) && DcsDisplays.UsesArea(aircraft, dcs.Seat, mapLayout, mapArea)))
+        {
+          if (mapButtons is { Lost: true })
+          {
+            mapButtons.Dispose();
+            mapButtons = null;
+          }
+
+          if (mapButtons is null && now >= nextMapButtonsTry && mapSettings.ParsedButtonsUsb is { } buttonsUsb)
+          {
+            mapButtons = controllers.OpenByUsb(buttonsUsb);
+            nextMapButtonsTry = now + RetryTicks;
+          }
+
+          if (mapRouteAircraft != aircraft)
+          {
+            mapRoute = null;
+            mapGoto = null;
+            mapRouteAircraft = aircraft;
+            mapAirfields = null;
+          }
+
+          if (dcs.Airdromes is { Count: > 0 } sentAirdromes && (mapAirfields is null || !mapAirfields.SequenceEqual(sentAirdromes)))
+          {
+            mapAirfields = sentAirdromes;
+            if (developer && dcs.Value("lat") is { } ownLatitude && dcs.Value("lon") is { } ownLongitude)
+            {
+              foreach (var near in sentAirdromes.Where(a => MapData.Distance(ownLatitude, ownLongitude, a.Latitude, a.Longitude) < 15000)) Log.Write($"Map: airdrome near {ownLatitude:0.00000},{ownLongitude:0.00000}: {near}");
+            }
+          }
+          if (developer && (dcs.Value("routepoints") ?? mapCounts.Item1, dcs.Value("airdromecount") ?? mapCounts.Item2) is var counts && counts != mapCounts)
+          {
+            mapCounts = counts;
+            Log.Write($"Map: {aircraft} route points {counts.Item1?.ToString() ?? "?"}, airdromes {counts.Item2?.ToString() ?? "?"} (-1 none from DCS, -2 no function, -3 no list){(mapAirfields is { Count: > 0 } ? $"; first airdrome {mapAirfields[0]}" : "")}");
+          }
+
+          if (dcs.Route is { Count: > 0 } sentRoute)
+          {
+            if (mapRoute is null || !mapRoute.SequenceEqual(sentRoute)) mapRoute = sentRoute;
+            mapGoto = dcs.Value("goto") is { } target ? (int)target : null;
+          }
+
+          var before = (mapMode, mapZoom);
+          if (mapButtons is not null)
+          {
+            mapButtons.Poll();
+            bool Clicked(int button)
+            {
+              if (mapButtons.Pressed(button)) return mapHeld.Add(button);
+              mapHeld.Remove(button);
+              return false;
+            }
+
+            if (Clicked(mapSettings.Buttons.Topographic)) mapMode = "topographic";
+            if (Clicked(mapSettings.Buttons.Off)) mapMode = "off";
+            if (Clicked(mapSettings.Buttons.Satellite)) mapMode = "satellite";
+            if (Clicked(mapSettings.Buttons.ZoomIn)) mapZoom = Math.Min(mapZoom + 1, 18);
+            if (Clicked(mapSettings.Buttons.ZoomOut)) mapZoom = Math.Max(mapZoom - 1, 3);
+            if (mapSettings.Source(mapMode) is { } zoomSource) mapZoom = Math.Min(mapZoom, zoomSource.MaxZoom);
+          }
+
+          if (now >= nextMapText || before != (mapMode, mapZoom))
+          {
+            var mapUnits = UnitSystem.For(settings.Telemetry.Units, aircraft);
+            mapText = string.Join('\n', mapSettings.Lines.Select(k => TelemetryText.Line(k, dcs, mapUnits, 12))).Replace('^', '\u00B0');
+            mapSpeed = dcs.Value("gs") ?? 0;
+            mapPosition = (dcs.Value("lat"), dcs.Value("lon"), (dcs.Value("thdg") ?? dcs.Value("hdg") ?? 0) * 180 / Math.PI);
+            nextMapText = now + Stopwatch.Frequency / 5;
+          }
+
+          if (mapMode != "off") mapView = new MapView(mapArea, mapMode, mapZoom, (shortName ?? aircraft).ToUpperInvariant(), mapText)
+          {
+            Source = mapSettings.Source(mapMode),
+            Latitude = mapPosition.Latitude,
+            Longitude = mapPosition.Longitude,
+            Heading = mapPosition.Heading,
+            HeadingUp = !mapSettings.NorthUp,
+            CacheBytes = mapSettings.CacheMb * 1024L * 1024L,
+            Metric = UnitSystem.For(settings.Telemetry.Units, aircraft).Speed == SpeedUnit.KilometersPerHour,
+            Layers = mapSettings.Layers.ToLayers(),
+            Route = mapRoute,
+            Airfields = mapAirfields,
+            Speed = mapSpeed,
+            Goto = mapGoto,
+          };
+        }
+
+        if (mapView != _map)
+        {
+          _map = mapView;
+          MapChanged?.Invoke();
         }
 
         var probing = _discover && telemetry && !paused && aircraft is not null && link is not null;

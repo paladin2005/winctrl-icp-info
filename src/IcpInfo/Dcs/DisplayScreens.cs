@@ -30,6 +30,8 @@ internal readonly partial record struct ScreenRect(int X, int Y, int Width, int 
     return new ScreenRect(x, y, Math.Max(Right, other.Right) - x, Math.Max(Bottom, other.Bottom) - y);
   }
 
+  public bool Intersects(ScreenRect other) => other.X < Right && other.Right > X && other.Y < Bottom && other.Bottom > Y;
+
   public bool Contains(ScreenRect other) => other.X >= X && other.Y >= Y && other.Right <= Right && other.Bottom <= Bottom;
 
   public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{X},{Y},{Width}x{Height}");

@@ -26,6 +26,18 @@ internal static class Program
         return 0;
       }
 
+      if (args.Contains("--screen-test"))
+      {
+        var layout = settingsFile.Load().Settings?.DcsDisplays.Layout();
+        if (layout is null || layout.Cockpit.Count == 0)
+        {
+          Console.Out.WriteLine("No cockpit screens in dcsDisplays");
+          return 1;
+        }
+
+        return ScreenTest.Run(layout.Cockpit, Option(args, "--screen-test") ?? 60);
+      }
+
       if (args.Contains("--remove-dcs"))
       {
         Console.Out.WriteLine(DcsExport.Remove());

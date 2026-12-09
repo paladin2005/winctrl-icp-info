@@ -258,6 +258,111 @@ public class DcsDisplaysTests
     Assert.False(result.Fixable);
   }
 
+  [Theory]
+  [InlineData("FA-18C_hornet", 0, true)]
+  [InlineData("F-16C_50", 0, true)]
+  [InlineData("AH-64D_BLK_II", 0, false)]
+  [InlineData("AH-64D_BLK_II", 1, true)]
+  [InlineData("MiG-21Bis", 0, true)]
+  [InlineData("Ka-50_3", 0, false)]
+  [InlineData("UH-1H", 0, false)]
+  [InlineData("A-10C_2", 0, false)]
+  public void MapHidesWhereTheAircraftDrawsOnItsScreen(string aircraft, int seat, bool uses)
+  {
+    var centre = new ScreenRect(1521, 2416, 752, 762);
+    var layout = new DcsDisplayLayout(
+      new ScreenRect(0, 0, 3840, 2160),
+      [new ScreenRect(0, 2160, 768, 1024), new ScreenRect(1513, 2160, 768, 1024), new ScreenRect(3060, 2160, 768, 1024)],
+      [new DcsViewport("LEFT_MFCD", new ScreenRect(8, 2416, 752, 762)), new DcsViewport("CENTER_MFCD", centre), new DcsViewport("EHSI", centre), new DcsViewport("RP22", centre), new DcsViewport("RIGHT_MFCD", new ScreenRect(3068, 2416, 752, 762))]);
+
+    Assert.Equal(uses, DcsDisplays.UsesArea(aircraft, seat, layout, new ScreenRect(1529, 2416, 736, 752)));
+  }
+
+  [Fact]
+  public void MapSettingsAreOffByDefaultAndChecked()
+  {
+    var settings = SettingsFile.Parse(SettingsFile.DefaultText()).Settings!;
+
+    Assert.False(settings.DcsMap.Enabled);
+    Assert.Equal(new[] { 47, 46, 45, 43, 44 }, settings.DcsMap.Buttons.All());
+    Assert.Equal("dcsMap.area is needed when dcsMap is enabled", SettingsFile.Parse("""{ "dcsMap": { "enabled": true } }""").Error);
+    Assert.Equal("dcsMap.view must be topographic, satellite, telemetry or off", SettingsFile.Parse("""{ "dcsMap": { "view": "radar" } }""").Error);
+  }
+
+  [Fact]
+  public void AircraftDisplayListChoosesWhoKeepsTheScreen()
+  {
+    var all = new DcsMapSettings();
+    var hornet = new DcsMapSettings { AircraftDisplayIn = ["fa-18c"] };
+
+    Assert.True(all.KeepsAircraftDisplay("F-16C_50"));
+    Assert.True(hornet.KeepsAircraftDisplay("FA-18C_hornet"));
+    Assert.False(hornet.KeepsAircraftDisplay("F-16C_50"));
+  }
+
+  [Fact]
+  public void BeaconsFileGivesAirfieldsAndBeacons()
+  {
+    const string Lua = """
+      beacons = {
+        {
+          display_name = _('Batumi');
+          beaconId = 'airfield22_2';
+          type = BEACON_TYPE_TACAN;
+          callsign = 'BTM';
+          frequency = 977000000.000000;
+          channel = 16;
+          position = { -355664.406250, 10.044037, 617386.812500 };
+          direction = 0.000000;
+          positionGeo = { latitude = 41.610899, longitude = 41.600419 };
+          sceneObjects = {'t:43295181'};
+        };
+        {
+          display_name = _('Batumi');
+          beaconId = 'airfield22_0';
+          type = BEACON_TYPE_ILS_LOCALIZER;
+          callsign = 'ILU';
+          frequency = 110300000.000000;
+          position = { -354524.0, 9.0, 616900.0 };
+          direction = -54.0;
+          positionGeo = { latitude = 41.620000, longitude = 41.590000 };
+        };
+        {
+          display_name = _('Kutaisi');
+          beaconId = 'world_4';
+          type = BEACON_TYPE_VOR_DME;
+          callsign = 'KTS';
+          frequency = 113600000.000000;
+          channel = 83;
+          position = { -284889.0, 79.0, 683853.0 };
+          direction = 0.0;
+          positionGeo = { latitude = 42.178000, longitude = 42.495000 };
+        };
+      }
+      """;
+
+    var (airfields, beacons) = MapData.Parse(Lua);
+
+    var batumi = Assert.Single(airfields);
+    Assert.Equal(("Batumi", "AIRFIELD", "TCN BTM 16X", -54.0), (batumi.Name, batumi.Kind, batumi.Info, batumi.Direction));
+    Assert.Equal(41.6154495, batumi.Latitude, 6);
+    Assert.Equal(41.5952095, batumi.Longitude, 6);
+    Assert.Equal(new MapPoint("Kutaisi", "VOR", "KTS 113.60", 42.178, 42.495), Assert.Single(beacons));
+    Assert.Equal(63.1, MapData.Distance(41.610899, 41.600419, 42.178, 41.600419) / 1000, 1);
+    Assert.Equal(90, MapData.Bearing(0, 10, 0, 11), 3);
+  }
+
+  [Fact]
+  public void AirdromesFromDcsTakeTheCentreOfTheirUnnamedTwinAndTheBeacon()
+  {
+    var sent = new List<MapPoint> { new("Kutaisi", "AIRFIELD", "", 42.17915, 42.49568, 254), new("TwoRunway", "AIRFIELD", "", 42.1790, 42.4950, 0), new("NoRunway", "AIRFIELD", "", 45.0, 39.0, 30) };
+    var data = new MapData([new MapPoint("Kutaisi", "AIRFIELD", "TCN KTS 44X", 42.178, 42.49, 74)], []);
+
+    var merged = MapData.Merge(sent, data);
+
+    Assert.Equal([new MapPoint("Kutaisi", "AIRFIELD", "TCN KTS 44X", 42.1790, 42.4950, 254), new MapPoint("NoRunway", "AIRFIELD", "", 45.0, 39.0, 30)], merged);
+  }
+
   private static AppSettings Parse(string json)
   {
     var result = SettingsFile.Parse(json);

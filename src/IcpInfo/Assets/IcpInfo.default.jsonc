@@ -80,5 +80,48 @@
     "check": "off",
     "cockpitScreens": [ ],
     "viewports": { }
+  },
+  // A moving map on a spare cockpit screen (for example a centre WinWing MFD), over the DCS window.
+  // It needs the DCS export, and "dcsDisplays" to know which aircraft draw on that screen.
+  //   "area": where to draw, as "x,y,widthxheight" in Windows desktop pixels: the part of the screen you
+  //           can see through the bezel. "IcpInfo.exe --screen-test" draws a ruler pattern to find it.
+  //   "view": the view at start: "topographic", "satellite", "telemetry" (only the flight data, large)
+  //           or "off" (nothing drawn: the aircraft's own display shows).
+  //   "zoom": the zoom at start (3 to 18). "northUp": true keeps north up and turns the aircraft,
+  //           like DCS's F10 map; false turns the map so your heading is up.
+  //   "lines": up to 8 values for the corner box, the same names as "telemetry.lines".
+  //   "layers": what is drawn over the map, each one true or false: "route" (your waypoints, in the
+  //           aircraft where DCS gives them), "airfields" and "beacons" (with TACAN channel or
+  //           frequency), "rangeRings", "nearest" (the nearest airfield: bearing and distance), "trail" (the
+  //           path you have flown) and "speedLine" (a line ahead of the aircraft, longer the faster you fly).
+  //   "aircraftDisplayIn": the aircraft whose own display always stays on that screen, by the start of
+  //           their DCS name. [ "*" ] is every aircraft that has one; [ ] lets the map cover them all.
+  //   "buttonsUsb" and "buttons": the controller and its button numbers (as DCS numbers them, 0 = none)
+  //           that choose the view and the zoom. The defaults are the side switch and buttons of a
+  //           WinWing MFD1-C. A switch that stays in place works too: its position is the view.
+  //   "topographic" and "satellite": where the map pictures come from ("url" with {z}, {x} and {y}),
+  //           the credit shown on the map and the deepest zoom. Read the terms of a source before
+  //           you use it. "cacheMb": the most disk space for the pictures already seen (map-cache).
+  "dcsMap": {
+    "enabled": false,
+    "view": "topographic",
+    "zoom": 10,
+    "northUp": true,
+    "lines": [ "ias", "alt", "hdg", "vs", "g", "fuel" ],
+    "layers": { "route": true, "airfields": true, "beacons": true, "rangeRings": true, "nearest": true, "trail": true, "speedLine": true },
+    "aircraftDisplayIn": [ "*" ],
+    "buttonsUsb": "4098:BEE0",
+    "buttons": { "topographic": 47, "off": 46, "satellite": 45, "zoomIn": 43, "zoomOut": 44 },
+    "topographic": {
+      "url": "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
+      "attribution": "Map data: (c) OpenStreetMap contributors, SRTM | Map style: (c) OpenTopoMap (CC-BY-SA)",
+      "maxZoom": 15
+    },
+    "satellite": {
+      "url": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg",
+      "attribution": "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)",
+      "maxZoom": 14
+    },
+    "cacheMb": 500
   }
 }

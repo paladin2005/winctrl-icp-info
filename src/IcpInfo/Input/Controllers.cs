@@ -99,6 +99,8 @@ internal sealed class Controller : IDisposable
     return Math.Clamp(read(_state) / AxisMaximum, 0, 1);
   }
 
+  public bool Pressed(int button) => !Lost && button >= 1 && button <= _state.Buttons.Length && _state.Buttons[button - 1];
+
   public void Dispose() => _device.Dispose();
 
   private static Dictionary<string, Func<JoystickState, int>> ReadAxes(IDirectInputDevice8 device)
@@ -131,6 +133,12 @@ internal sealed class Controllers : IDisposable
   ];
 
   public Controller? Open(DeviceInstance instance, out string? error) => Controller.Open(_directInput, instance, out error);
+
+  public Controller? OpenByUsb(UsbId usb)
+  {
+    var attached = Attached().Where(a => a.Info.Usb == usb).ToList();
+    return attached.Count == 0 ? null : Controller.Open(_directInput, attached[0].Instance, out _);
+  }
 
   public void Reset()
   {

@@ -20,6 +20,7 @@ internal sealed class AppSettings
   public List<double> ThrottleDetents { get; set; } = [];
   public TelemetrySettings Telemetry { get; set; } = new();
   public DcsDisplaySettings DcsDisplays { get; set; } = new();
+  public DcsMapSettings DcsMap { get; set; } = new();
 
   public Dictionary<string, AxisSource> Sources()
   {
@@ -66,6 +67,8 @@ internal sealed class AppSettings
     if (Telemetry.Validate() is { } telemetry) return telemetry;
     if (DcsDisplays is null) return "dcsDisplays is empty";
     if (DcsDisplays.Validate() is { } displays) return displays;
+    if (DcsMap is null) return "dcsMap is empty";
+    if (DcsMap.Validate() is { } map) return map;
 
     var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     for (var i = 0; i < Controllers.Count; i++)
@@ -170,6 +173,114 @@ internal sealed partial class DcsDisplaySettings
 
   [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*$")]
   private static partial Regex LuaName();
+}
+
+internal sealed class DcsMapSettings
+{
+  public static readonly string[] Views = ["topographic", "satellite", "telemetry", "off"];
+
+  public bool Enabled { get; set; }
+  public string? Area { get; set; }
+  public string View { get; set; } = "telemetry";
+  public List<string> Lines { get; set; } = ["ias", "alt", "hdg", "vs", "g", "fuel"];
+  public string ButtonsUsb { get; set; } = "4098:BEE0";
+  public MapButtonSettings Buttons { get; set; } = new();
+  public List<string> AircraftDisplayIn { get; set; } = ["*"];
+  public int Zoom { get; set; } = 10;
+  public bool NorthUp { get; set; } = true;
+  public int CacheMb { get; set; } = 500;
+  public MapLayerSettings Layers { get; set; } = new();
+  public MapSourceSettings Topographic { get; set; } = new()
+  {
+    Url = "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
+    Attribution = "Map data: (c) OpenStreetMap contributors, SRTM | Map style: (c) OpenTopoMap (CC-BY-SA)",
+    MaxZoom = 15,
+  };
+
+  public MapSourceSettings Satellite { get; set; } = new()
+  {
+    Url = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg",
+    Attribution = "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)",
+    MaxZoom = 14,
+  };
+
+  public MapSource? Source(string view) => view switch
+  {
+    "topographic" => new MapSource("topographic", Topographic.Url, Topographic.Attribution, Topographic.MaxZoom),
+    "satellite" => new MapSource("satellite", Satellite.Url, Satellite.Attribution, Satellite.MaxZoom),
+    _ => null,
+  };
+
+  public bool KeepsAircraftDisplay(string aircraft) =>
+    AircraftDisplayIn.Any(a => a.Trim() == "*" || (a.Trim().Length > 0 && aircraft.StartsWith(a.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+  [JsonIgnore]
+  public ScreenRect? ParsedArea => ScreenRect.Parse(Area);
+
+  [JsonIgnore]
+  public UsbId? ParsedButtonsUsb => ButtonsUsb is null ? null : UsbId.Parse(ButtonsUsb);
+
+  [JsonIgnore]
+  public string StartView => View?.Trim().ToLowerInvariant() ?? "";
+
+  public string? Validate()
+  {
+    if (!Views.Contains(StartView)) return "dcsMap.view must be topographic, satellite, telemetry or off";
+    if (Area is not null && ParsedArea is null) return "dcsMap.area must look like \"1529,2416,736x752\" (x,y,width x height)";
+    if (Enabled && ParsedArea is null) return "dcsMap.area is needed when dcsMap is enabled";
+    if (Lines is null || Lines.Count == 0 || Lines.Count > 8) return "dcsMap.lines needs 1 to 8 values";
+    if (Lines.FirstOrDefault(l => !TelemetryText.Keys.Contains(l?.Trim().ToLowerInvariant())) is { } unknown) return $"dcsMap.lines: unknown value \"{unknown}\"";
+    if (ParsedButtonsUsb is null) return "dcsMap.buttonsUsb must look like 4098:BEE0";
+    if (Buttons is null) return "dcsMap.buttons is empty";
+    if (AircraftDisplayIn is null) return "dcsMap.aircraftDisplayIn is empty";
+    if (Layers is null) return "dcsMap.layers is empty";
+    if (Zoom is < 3 or > 18) return "dcsMap.zoom must be between 3 and 18";
+    if (CacheMb is < 10 or > 20000) return "dcsMap.cacheMb must be between 10 and 20000";
+    if (Topographic?.Validate("topographic") is { } topographic) return topographic;
+    if (Satellite?.Validate("satellite") is { } satellite) return satellite;
+    if (Topographic is null || Satellite is null) return "dcsMap.topographic and dcsMap.satellite are needed";
+    if (Buttons.All().Any(b => b is < 0 or > 128)) return "dcsMap.buttons must be button numbers from 1 to 128, or 0 for none";
+    return null;
+  }
+}
+
+internal sealed class MapLayerSettings
+{
+  public bool Route { get; set; } = true;
+  public bool Airfields { get; set; } = true;
+  public bool Beacons { get; set; } = true;
+  public bool RangeRings { get; set; } = true;
+  public bool Nearest { get; set; } = true;
+  public bool Trail { get; set; } = true;
+  public bool SpeedLine { get; set; } = true;
+
+  public MapLayers ToLayers() => new(Route, Airfields, Beacons, RangeRings, Nearest, Trail, SpeedLine);
+}
+
+internal sealed class MapSourceSettings
+{
+  public string Url { get; set; } = "";
+  public string Attribution { get; set; } = "";
+  public int MaxZoom { get; set; } = 14;
+
+  public string? Validate(string name)
+  {
+    if (Url is null || !Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || !Url.Contains("{z}", StringComparison.Ordinal) || !Url.Contains("{x}", StringComparison.Ordinal) || !Url.Contains("{y}", StringComparison.Ordinal)) return $"dcsMap.{name}.url must be an https address with {{z}}, {{x}} and {{y}}";
+    if (Attribution is null) return $"dcsMap.{name}.attribution is empty";
+    if (MaxZoom is < 3 or > 19) return $"dcsMap.{name}.maxZoom must be between 3 and 19";
+    return null;
+  }
+}
+
+internal sealed class MapButtonSettings
+{
+  public int Topographic { get; set; } = 47;
+  public int Off { get; set; } = 46;
+  public int Satellite { get; set; } = 45;
+  public int ZoomIn { get; set; } = 43;
+  public int ZoomOut { get; set; } = 44;
+
+  public int[] All() => [Topographic, Off, Satellite, ZoomIn, ZoomOut];
 }
 
 internal sealed class UnitSettings

@@ -337,6 +337,40 @@ internal static partial class DcsDisplays
 
   private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
+  private static readonly (Regex Aircraft, int? Seat, string[][] Displays)[] ModuleDisplays =
+  [
+    (Module("^FA-18C"), null, [["LEFT_MFCD"], ["RIGHT_MFCD"], ["CENTER_MFCD"]]),
+    (Module("^F-16C"), null, [["LEFT_MFCD"], ["RIGHT_MFCD"], ["EHSI"]]),
+    (Module("^(A-10C|AV8B)"), null, [["LEFT_MFCD"], ["RIGHT_MFCD"]]),
+    (Module("^AH-64D"), null, [["LEFT_MFCD"], ["RIGHT_MFCD"]]),
+    (Module("^AH-64D"), 1, [["TEDAC", "CENTER_MFCD"]]),
+    (Module("^OH-?58D"), null, [["LEFT_MFCD"], ["RIGHT_MFCD"], ["CENTER_MFCD"]]),
+    (Module("^F-4E"), 0, [["F4E_Dscg_Pilot"], ["F4E_Rwr"], ["F4E_HeadUpDisplay"]]),
+    (Module("^F-4E"), 1, [["F4E_Dscg_Wso"]]),
+    (Module("^Mirage-F1"), null, [["LEFT_MFCD"], ["RIGHT_MFCD"], ["ALR300"]]),
+    (Module("^MiG-21"), null, [["RP22", "RIGHT_MFCD"]]),
+    (Module("^Ka-50"), null, [["Shkval", "LEFT_MFCD"], ["ABRIS", "RIGHT_MFCD"]]),
+    (Module("^F-5E"), null, [["RIGHT_MFCD"]]),
+  ];
+
+  private static Regex Module(string pattern) => new(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+  public static bool UsesArea(string aircraft, int seat, DcsDisplayLayout? layout, ScreenRect area)
+  {
+    if (layout is null) return false;
+    foreach (var (pattern, wantedSeat, displays) in ModuleDisplays)
+    {
+      if (!pattern.IsMatch(aircraft) || (wantedSeat is { } s && s != seat)) continue;
+      foreach (var names in displays)
+      {
+        var used = names.Select(n => layout.Viewports.Where(v => v.Name == n).Select(v => (ScreenRect?)v.Rect).FirstOrDefault()).FirstOrDefault(r => r is not null);
+        if (used is { } rect && rect.Intersects(area)) return true;
+      }
+    }
+
+    return false;
+  }
+
   public static DcsDisplayLayout? Suggest(IReadOnlyList<DisplayScreen> screens)
   {
     if ((screens.FirstOrDefault(s => s.Primary) ?? screens.FirstOrDefault()) is not { } game) return null;

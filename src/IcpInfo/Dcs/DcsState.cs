@@ -17,6 +17,8 @@ internal sealed class DcsState
   public bool Probing => Values.ContainsKey("probing");
   public DedText? Ded { get; private init; }
   public IReadOnlyDictionary<string, string>? Ufc { get; private init; }
+  public IReadOnlyList<(double Latitude, double Longitude)>? Route { get; private init; }
+  public IReadOnlyList<MapPoint>? Airdromes { get; private init; }
 
   public double? Value(string key) => Values.TryGetValue(key, out var value) ? value : null;
 
@@ -35,6 +37,8 @@ internal sealed class DcsState
     string[]? dedRows = null;
     string[]? dedInverse = null;
     Dictionary<string, string>? ufc = null;
+    List<(double Latitude, double Longitude)>? route = null;
+    List<MapPoint>? airdromes = null;
     foreach (var raw in lines.Skip(1))
     {
       if (DedText.TryReadRow(raw.TrimEnd('\r'), out var dedRow, out var rowText, out var rowInverse))
@@ -65,6 +69,24 @@ internal sealed class DcsState
           break;
         case "stop":
           stopped = true;
+          break;
+        case "route":
+          route = [];
+          foreach (var pair in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+          {
+            var comma = pair.IndexOf(',');
+            if (comma > 0 && TryNumber(pair[..comma], out var routeLatitude) && TryNumber(pair[(comma + 1)..], out var routeLongitude)) route.Add((routeLatitude, routeLongitude));
+          }
+
+          break;
+        case "airdromes":
+          airdromes = [];
+          foreach (var entry in rest.Split(';', StringSplitOptions.RemoveEmptyEntries))
+          {
+            var fields = entry.Split('|', 4);
+            if (fields.Length == 4 && TryNumber(fields[0], out var fieldLatitude) && TryNumber(fields[1], out var fieldLongitude) && TryNumber(fields[2], out var fieldHeading)) airdromes.Add(new MapPoint(fields[3].Trim(), "AIRFIELD", "", fieldLatitude, fieldLongitude, fieldHeading));
+          }
+
           break;
         case "args":
           ReadPairs(rest, args);
@@ -98,6 +120,8 @@ internal sealed class DcsState
       Ded = dedRows is null ? null : new DedText(dedRows, dedInverse!),
       Ufc = ufc,
       Lamps = lamps,
+      Route = route,
+      Airdromes = airdromes,
     };
     foreach (var (key, value) in values) state.Values[key] = value;
     foreach (var (arg, value) in args) state.Args[arg] = value;
