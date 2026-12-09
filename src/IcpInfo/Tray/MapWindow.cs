@@ -18,6 +18,8 @@ internal sealed record MapView(ScreenRect Area, string Mode, int Zoom, string Ti
   public bool Metric { get; init; }
   public MapLayers Layers { get; init; } = new(true, true, true, true, true, true, true);
   public double Speed { get; init; }
+  public MapSymbol Symbol { get; init; } = MapSymbols.Fighter;
+  public string? Icon { get; init; }
   public IReadOnlyList<(double Latitude, double Longitude)>? Route { get; init; }
   public int? Goto { get; init; }
   public IReadOnlyList<MapPoint>? Airfields { get; init; }
@@ -40,6 +42,7 @@ internal sealed unsafe class MapWindow(bool developer, Action repaint)
 
   private readonly List<(int X, int Y, string Text, int Height, uint Color)> _labels = [];
   private readonly List<(double Latitude, double Longitude)> _trail = [];
+  private readonly Dictionary<string, (nint Fill, nint Edge)> _icons = [];
   private nint _window;
   private bool _registered;
   private bool _shown;
@@ -407,7 +410,10 @@ internal sealed unsafe class MapWindow(bool developer, Action repaint)
 
     var barHeight = small + 6 + status.Count * (medium + 4);
     Fill(graphics, 0xA0000000, 0, client.Bottom - barHeight, client.Right, barHeight);
-    DrawAircraft(graphics, centerX, centerY, view.HeadingUp ? 0 : view.Heading, client.Bottom / 38, view.Layers.SpeedLine ? view.Speed : 0);
+    var shownHeading = view.HeadingUp ? 0 : view.Heading;
+    var shownSpeed = view.Layers.SpeedLine ? view.Speed : 0;
+    if (view.Icon is { } icon && Icon(icon) is { Fill: not 0 } picture) DrawIcon(graphics, picture, centerX, centerY, shownHeading, client.Bottom / 11, shownSpeed);
+    else DrawAircraft(graphics, centerX, centerY, shownHeading, client.Bottom / 38, shownSpeed, view.Symbol);
     Native.GdipDeleteGraphics(graphics);
 
     var boxRight = 6 + Columns * (height / 2) + 20;
@@ -465,9 +471,103 @@ internal sealed unsafe class MapWindow(bool developer, Action repaint)
     Native.GdipDeleteBrush(brush);
   }
 
-  private static void DrawAircraft(nint graphics, int centerX, int centerY, double heading, int size, double speed)
+  private (nint Fill, nint Edge) Icon(string name)
   {
-    ReadOnlySpan<(double X, double Y)> half = [(0, -1.3), (0.09, -0.85), (0.13, -0.35), (0.3, -0.1), (0.82, 0.55), (0.82, 0.7), (0.24, 0.55), (0.2, 0.8), (0.5, 1.08), (0.5, 1.2), (0.12, 1.05), (0, 1.12)];
+    if (_icons.TryGetValue(name, out var cached)) return cached;
+    (nint Fill, nint Edge) made = (0, 0);
+    var path = Path.Combine(AppContext.BaseDirectory, "aircraft-icons", name + ".png");
+    byte[]? bytes = null;
+    if (File.Exists(path))
+    {
+      bytes = File.ReadAllBytes(path);
+    }
+    else if (typeof(MapWindow).Assembly.GetManifestResourceStream($"IcpInfo.aircraft-icons.{name}.png") is { } resource)
+    {
+      using (resource)
+      {
+        bytes = new byte[resource.Length];
+        resource.ReadExactly(bytes);
+      }
+    }
+
+    if (bytes is not null)
+    {
+      nint source = 0;
+      fixed (byte* data = bytes)
+      {
+        var stream = Native.SHCreateMemStream(data, (uint)bytes.Length);
+        if (stream != 0)
+        {
+          if (Native.GdipLoadImageFromStream(stream, &source) != 0) source = 0;
+          Marshal.Release(stream);
+        }
+      }
+
+      if (source != 0)
+      {
+        uint width;
+        uint height;
+        Native.GdipGetImageWidth(source, &width);
+        Native.GdipGetImageHeight(source, &height);
+        nint fill;
+        nint edge;
+        Native.GdipCreateBitmapFromScan0((int)width, (int)height, 0, Native.PixelFormat32bppArgb, 0, &fill);
+        Native.GdipCreateBitmapFromScan0((int)width, (int)height, 0, Native.PixelFormat32bppArgb, 0, &edge);
+        for (var y = 0; y < height; y++)
+        {
+          for (var x = 0; x < width; x++)
+          {
+            uint pixel;
+            Native.GdipBitmapGetPixel(source, x, y, &pixel);
+            var white = (int)Math.Min((pixel >> 16) & 0xFF, Math.Min((pixel >> 8) & 0xFF, pixel & 0xFF));
+            var alpha = (uint)Math.Clamp((white - 110) * 255 / 110, 0, 255);
+            Native.GdipBitmapSetPixel(fill, x, y, (alpha << 24) | 0x00FFE000);
+            Native.GdipBitmapSetPixel(edge, x, y, alpha << 24);
+          }
+        }
+
+        Native.GdipDisposeImage(source);
+        made = (fill, edge);
+      }
+    }
+
+    _icons[name] = made;
+    return made;
+  }
+
+  private static void DrawIcon(nint graphics, (nint Fill, nint Edge) picture, int centerX, int centerY, double heading, int side, double speed)
+  {
+    var (sin, cos) = Math.SinCos(heading * Math.PI / 180);
+    var mach = speed * 1.943844 / 600;
+    var extent = Math.Min(mach * mach * 70, 160);
+    if (extent >= 3)
+    {
+      var start = side * 0.42;
+      var (fromX, fromY) = (centerX + (int)Math.Round(sin * start), centerY - (int)Math.Round(cos * start));
+      var (toX, toY) = (centerX + (int)Math.Round(sin * (start + extent)), centerY - (int)Math.Round(cos * (start + extent)));
+      nint wide;
+      nint line;
+      Native.GdipCreatePen1(0xFF000000, 6f, 2, &wide);
+      Native.GdipCreatePen1(0xFFFFE000, 3f, 2, &line);
+      Native.GdipDrawLineI(graphics, wide, fromX, fromY, toX, toY);
+      Native.GdipDrawLineI(graphics, line, fromX, fromY, toX, toY);
+      Native.GdipDeletePen(wide);
+      Native.GdipDeletePen(line);
+    }
+
+    Native.GdipSetInterpolationMode(graphics, 7);
+    Native.GdipTranslateWorldTransform(graphics, centerX, centerY, 0);
+    Native.GdipRotateWorldTransform(graphics, (float)heading, 0);
+    ReadOnlySpan<(int X, int Y)> around = [(-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1)];
+    foreach (var (dx, dy) in around) Native.GdipDrawImageRectI(graphics, picture.Edge, -side / 2 + dx, -side / 2 + dy, side, side);
+    Native.GdipDrawImageRectI(graphics, picture.Fill, -side / 2, -side / 2, side, side);
+    Native.GdipResetWorldTransform(graphics);
+    Native.GdipSetInterpolationMode(graphics, 5);
+  }
+
+  private static void DrawAircraft(nint graphics, int centerX, int centerY, double heading, int size, double speed, MapSymbol symbol)
+  {
+    var half = symbol.Half;
     var (sin, cos) = Math.SinCos(heading * Math.PI / 180);
     Native.Point Turn(double x, double y) => new() { X = centerX + (int)Math.Round((x * cos - y * sin) * size), Y = centerY + (int)Math.Round((x * sin + y * cos) * size) };
     nint edge;
@@ -476,8 +576,8 @@ internal sealed unsafe class MapWindow(bool developer, Action repaint)
     var extent = Math.Min(mach * mach * 3.5, 8);
     if (extent * size >= 3)
     {
-      var length = 1.25 + extent;
-      var from = Turn(0, -1.25);
+      var length = -half[0].Y + extent;
+      var from = Turn(0, half[0].Y + 0.05);
       var to = Turn(0, -length);
       nint wide;
       nint line;
@@ -497,6 +597,27 @@ internal sealed unsafe class MapWindow(bool developer, Action repaint)
     Native.GdipCreateSolidFill(0xFFFFE000, &brush);
     Native.GdipFillPolygon2I(graphics, brush, points, count);
     Native.GdipDrawPolygonI(graphics, edge, points, count);
+    if (symbol.Rotor)
+    {
+      nint blade;
+      Native.GdipCreatePen1(0xFFFFE000, 2.5f, 2, &blade);
+      var hub = Turn(0, -0.3);
+      var reach = (int)Math.Round(1.15 * size);
+      foreach (var pen in new[] { edge, blade })
+      {
+        Native.GdipDrawEllipseI(graphics, pen, hub.X - reach, hub.Y - reach, reach * 2, reach * 2);
+      }
+
+      for (var i = 0; i < 2; i++)
+      {
+        var (bladeSin, bladeCos) = Math.SinCos((heading + 45 + i * 90) * Math.PI / 180);
+        var (dx, dy) = ((int)Math.Round(bladeSin * reach), (int)Math.Round(-bladeCos * reach));
+        Native.GdipDrawLineI(graphics, blade, hub.X - dx, hub.Y - dy, hub.X + dx, hub.Y + dy);
+      }
+
+      Native.GdipDeletePen(blade);
+    }
+
     Native.GdipDeleteBrush(brush);
     Native.GdipDeletePen(edge);
   }

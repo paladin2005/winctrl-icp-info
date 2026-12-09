@@ -36,6 +36,7 @@
     <EmbeddedResource Include="Assets\app.ico" LogicalName="IcpInfo.app.ico" />
     <EmbeddedResource Include="Assets\IcpInfo.default.jsonc" LogicalName="IcpInfo.default.jsonc" />
     <EmbeddedResource Include="Assets\IcpInfoExport.lua" LogicalName="IcpInfo.IcpInfoExport.lua" />
+    <EmbeddedResource Include="Assets\aircraft-icons\*.png" LogicalName="IcpInfo.aircraft-icons.%(Filename).png" />
   </ItemGroup>
 
   <ItemGroup>

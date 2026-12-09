@@ -342,6 +342,8 @@ internal sealed class Indicator(SettingsFile settingsFile, bool developer)
             Route = mapRoute,
             Airfields = mapAirfields,
             Speed = mapSpeed,
+            Symbol = MapSymbols.For(aircraft),
+            Icon = MapSymbols.IconFor(aircraft),
             Goto = mapGoto,
           };
         }

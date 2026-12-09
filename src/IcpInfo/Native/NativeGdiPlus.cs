@@ -7,6 +7,7 @@ internal static unsafe partial class Native
   public const int InterpolationBilinear = 3;
   public const int SmoothingAntiAlias = 4;
   public const int PixelFormat32bppPArgb = 0x000E200B;
+  public const int PixelFormat32bppArgb = 0x0026200A;
 
   [StructLayout(LayoutKind.Sequential)]
   public struct GdiplusStartupInput
@@ -30,7 +31,28 @@ internal static unsafe partial class Native
   public static partial int GdipLoadImageFromFile(char* file, nint* image);
 
   [LibraryImport("gdiplus.dll")]
+  public static partial int GdipLoadImageFromStream(nint stream, nint* image);
+
+  [LibraryImport("shlwapi.dll")]
+  public static partial nint SHCreateMemStream(byte* data, uint length);
+
+  [LibraryImport("gdiplus.dll")]
   public static partial int GdipDisposeImage(nint image);
+
+  [LibraryImport("gdiplus.dll")]
+  public static partial int GdipCreateBitmapFromScan0(int width, int height, int stride, int format, nint scan0, nint* bitmap);
+
+  [LibraryImport("gdiplus.dll")]
+  public static partial int GdipBitmapGetPixel(nint bitmap, int x, int y, uint* argb);
+
+  [LibraryImport("gdiplus.dll")]
+  public static partial int GdipBitmapSetPixel(nint bitmap, int x, int y, uint argb);
+
+  [LibraryImport("gdiplus.dll")]
+  public static partial int GdipGetImageWidth(nint image, uint* width);
+
+  [LibraryImport("gdiplus.dll")]
+  public static partial int GdipGetImageHeight(nint image, uint* height);
 
   [LibraryImport("gdiplus.dll")]
   public static partial int GdipCloneBitmapAreaI(int x, int y, int width, int height, int format, nint source, nint* target);

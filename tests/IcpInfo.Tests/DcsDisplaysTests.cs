@@ -363,6 +363,27 @@ public class DcsDisplaysTests
     Assert.Equal([new MapPoint("Kutaisi", "AIRFIELD", "TCN KTS 44X", 42.1790, 42.4950, 254), new MapPoint("NoRunway", "AIRFIELD", "", 45.0, 39.0, 30)], merged);
   }
 
+  [Theory]
+  [InlineData("F-16C_50", "fighter")]
+  [InlineData("FA-18C_hornet", "fighter")]
+  [InlineData("Su-27", "fighter")]
+  [InlineData("A-10C_2", "a10")]
+  [InlineData("A-10A", "a10")]
+  [InlineData("MiG-15bis_FC", "coldWar")]
+  [InlineData("F-86F_FC", "coldWar")]
+  [InlineData("MiG-21Bis", "coldWar")]
+  [InlineData("P-51D-30-NA", "warbird")]
+  [InlineData("SpitfireLFMkIX", "warbird")]
+  [InlineData("MosquitoFBMkVI", "warbird")]
+  [InlineData("UH-1H", "helicopter")]
+  [InlineData("AH-64D_BLK_II", "helicopter")]
+  [InlineData("OH58D", "helicopter")]
+  [InlineData("Some-New-Jet", "fighter")]
+  public void EachAircraftGetsTheSymbolOfItsKind(string aircraft, string symbol)
+  {
+    Assert.Equal(symbol, MapSymbols.For(aircraft).Name);
+  }
+
   private static AppSettings Parse(string json)
   {
     var result = SettingsFile.Parse(json);

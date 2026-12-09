@@ -83,3 +83,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Aircraft silhouettes on the map
+
+The aircraft silhouettes of the map (`src/IcpInfo/Assets/aircraft-icons`) are the module icons of the
+"DCS Beginners Guide" made by GodWolf. They are his work and are not covered by ICP Info's MIT license.
+ICP Info draws its own generic silhouettes for an aircraft without one of these icons.
