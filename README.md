@@ -372,6 +372,8 @@ This was tested with two WinWing MFD screens under a 4K screen, in the F-16C, in
 
 ## The map
 
+A one-minute video of the map on a centre MFD, in the F-16C, the F/A-18C and the AH-64D: [ICP Info 0.3 on YouTube](https://youtu.be/8kkKzpodzq0).
+
 Most aircraft have nothing to show on a centre MFD screen: only the F/A-18C (AMPCD), the F-16C (EHSI) and a few others do. With `dcsMap` on, ICP Info draws a moving map there instead: a small window without borders over the DCS window, which never takes the keyboard or the mouse from DCS.
 
 - **The map** fills the screen, with your aircraft in the middle and north up, like DCS's F10 map (or your heading up, `"northUp": false`).
