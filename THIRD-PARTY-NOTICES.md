@@ -89,3 +89,13 @@ SOFTWARE.
 The aircraft silhouettes of the map (`src/IcpInfo/Assets/aircraft-icons`) are the module icons of the
 "DCS Beginners Guide" made by GodWolf. They are his work and are not covered by ICP Info's MIT license.
 ICP Info draws its own generic silhouettes for an aircraft without one of these icons.
+
+## Map pictures
+
+The map does not include any map data. With `dcsMap` on, ICP Info downloads map tiles while you fly from:
+
+- OpenTopoMap (https://opentopomap.org): map data (c) OpenStreetMap contributors, SRTM; map style (c) OpenTopoMap (CC-BY-SA).
+- EOxCloudless (https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024),
+  free for non-commercial use under CC BY-NC-SA 4.0.
+
+The map pictures in `docs/images` show tiles of these two sources.

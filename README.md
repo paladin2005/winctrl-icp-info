@@ -114,7 +114,7 @@ Right-click (or left-click) the tray icon:
 
 | Item | What it does |
 |---|---|
-| `ICP Info 0.2.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
+| `ICP Info 0.3.0-beta: ...` | The version and the current state, for example `Controllers`, `Telemetry: FA-18C`, `DED: F-16C`, `Paused`, `ICP not found`. The icon's tooltip shows the state too. |
 | `UFC: ...` | Only when a UFC is connected: the aircraft while it shows its page (`FA-18C`, `AH-64D`), `No page in the ...` in an aircraft without one, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | `PTO2: ...` | The same for the PTO 2 lamps, only when a PTO 2 is connected: the aircraft while it drives the lamps, `No lamps in the ...` in an aircraft without them, `Waiting for DCS`, `Paused` or `Left to SimAppPro`. |
 | `DCS displays: ...` | Only when `dcsDisplays` is on: `OK`, `OK, cockpit screens off`, `not in use (DCS monitors: ...)`, or a problem marked with ⚠, see [DCS on more than one screen](#dcs-on-more-than-one-screen). |
@@ -384,6 +384,15 @@ Most aircraft have nothing to show on a centre MFD screen: only the F/A-18C (AMP
 - **Your route**, in the aircraft where DCS gives it to export scripts. It did not in the F-16C, so there the map has no route.
 
 Bearings on the map are true, not magnetic. Other aircraft and units are never shown.
+
+| | |
+|---|---|
+| ![Satellite map over the Caucasus coast in the F-16C](docs/images/map-caucasus.png) | ![Topographic map over Las Vegas in the A-10C](docs/images/map-nevada.png) |
+| Satellite view, Caucasus: Batumi and Kobuleti with their TACAN channels | Topographic view, Nevada: Nellis, North Las Vegas and McCarran |
+| ![Satellite map over Dubai in the F/A-18C](docs/images/map-gulf.png) | ![Topographic map over Adana in the AH-64D](docs/images/map-syria.png) |
+| Satellite view, Persian Gulf: Dubai, with the nearest airfield at the bottom | Topographic view, Syria: Adana, with a VOR and its frequency |
+
+These pictures are screen captures of the map on a centre MFD screen, taken with simulated flights.
 
 ### The views
 

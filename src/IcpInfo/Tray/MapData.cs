@@ -97,7 +97,7 @@ internal sealed partial record MapData(IReadOnlyList<MapPoint> Airfields, IReadO
     {
       var best = group.Where(p => p.Kind != "ILS").OrderBy(p => Array.IndexOf(AirfieldPreference, p.Kind)).FirstOrDefault();
       var direction = group.FirstOrDefault(p => p.Direction is not null)?.Direction;
-      airfields.Add(new MapPoint(group[0].Name, "AIRFIELD", best is null ? "" : $"{best.Kind} {best.Info}", group.Average(p => p.Latitude), group.Average(p => p.Longitude), direction));
+      airfields.Add(new MapPoint(group.Select(p => p.Name).FirstOrDefault(n => n.Length > 0) ?? "", "AIRFIELD", best is null ? "" : $"{best.Kind} {best.Info}", group.Average(p => p.Latitude), group.Average(p => p.Longitude), direction));
     }
 
     return (airfields, beacons);
