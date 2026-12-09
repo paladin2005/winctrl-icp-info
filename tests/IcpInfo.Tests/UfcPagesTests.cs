@@ -12,7 +12,8 @@ public class UfcPagesTests
     var page = Page("AH-64D_BLK_II", "ralt 13.7160", "hdg 4.7997", "fuelint 0.5000", "tas 61.7333", "vs -6.3500", "lamps 425:1.0000");
 
     Assert.Equal("1256", page["UFC_OptionDisplay1"]);
-    Assert.Single(page);
+    Assert.Equal("1256", page[UfcPages.FuelKey]);
+    Assert.Equal(2, page.Count);
   }
 
   [Fact]
@@ -40,7 +41,8 @@ public class UfcPagesTests
     var page = Page("A-10A", "fuel 4467.0000");
 
     Assert.Equal("9848", page["UFC_OptionDisplay1"]);
-    Assert.Single(page);
+    Assert.Equal("9848", page[UfcPages.FuelKey]);
+    Assert.Equal(2, page.Count);
   }
 
   [Theory]

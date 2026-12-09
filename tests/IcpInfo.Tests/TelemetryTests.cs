@@ -482,4 +482,14 @@ public class TelemetryTests
     Assert.Equal(475, ((ArgAxis)AircraftProfiles.Find("AH-64D_BLK_II", 1)!.Collective!).Arg);
     Assert.Null(AircraftProfiles.Find("F-14B", 0));
   }
+
+  [Fact]
+  public void FuelLineUsesTheAircraftsOwnFuelReading()
+  {
+    var hog = DcsState.Parse("icpinfo 1\naircraft A-10C_2\nfuel 0.4200\nfuelint 0.4200")!;
+    var unknown = DcsState.Parse("icpinfo 1\naircraft Some-Jet\nfuel 1000.0000")!;
+
+    Assert.Equal("FUEL    4656", TelemetryText.Line("fuel", hog, UnitSystem.For(new UnitSettings(), "A-10C_2"), 12));
+    Assert.Equal("FUEL    2205", TelemetryText.Line("fuel", unknown, UnitSystem.For(new UnitSettings(), "Some-Jet"), 12));
+  }
 }

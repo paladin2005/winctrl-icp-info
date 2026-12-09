@@ -35,7 +35,7 @@ internal static class TelemetryText
       "hdg" => ("HDG", Heading(state.Value("hdg"))),
       "g" => ("G", Format(state.Value("g"), "+0.0;-0.0;+0.0")),
       "aoa" => ("AOA", Format(Degrees(state.Value("aoa")), "0.0")),
-      "fuel" => ("FUEL", Fuel(state.Value("fuel"), units)),
+      "fuel" => ("FUEL", UfcPages.FuelAmount(state) ?? Fuel(state.Value("fuel"), units)),
       "rpm" => ("RPM", Rpm(state.Value("rpm1"), state.Value("rpm2"))),
       "gear" => ("GEAR", Gear(state.Value("gear"))),
       "flaps" => ("FLAP", Format(state.Value("flaps") * 100, "0") is { } flaps ? $"{flaps}%" : null),

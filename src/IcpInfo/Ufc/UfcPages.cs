@@ -23,6 +23,7 @@ internal static class UfcPages
   private const double SpeedBrakeShown = 0.02;
   public const string SpeedBrakeParam = "BASE_SENSOR_SPEED_BRAKE_POS";
   public const string FuelTotalParam = "BASE_SENSOR_FUEL_TOTAL";
+  public const string FuelKey = "fuel";
 
   public static Dictionary<string, string> Fuel(DcsState state) => FuelPage(state, state.Value("fuel"));
 
@@ -45,7 +46,7 @@ internal static class UfcPages
       total += Math.Max(0, scale.Value(position));
     }
 
-    page["UFC_OptionDisplay1"] = FuelText(total);
+    SetFuel(page, total);
     return page;
   };
 
@@ -60,7 +61,7 @@ internal static class UfcPages
       total += (int)Math.Floor(position * 10 + 0.05) % 10 * place;
     }
 
-    page["UFC_OptionDisplay1"] = FuelText(total);
+    SetFuel(page, total);
     return page;
   };
 
@@ -77,6 +78,15 @@ internal static class UfcPages
     return result;
   };
 
+  public static string? FuelAmount(DcsState state) =>
+    AircraftProfiles.Ufc(state.Aircraft, state.Seat) is { Indicator: null } source && source.Values(state) is { } values && values.TryGetValue(FuelKey, out var fuel) ? fuel : null;
+
+  private static void SetFuel(Dictionary<string, string> page, double amount)
+  {
+    page["UFC_OptionDisplay1"] = FuelText(amount);
+    page[FuelKey] = Math.Max(0, Math.Floor(amount)).ToString("0", CultureInfo.InvariantCulture);
+  }
+
   public static string FuelText(double amount)
   {
     var whole = Math.Max(0, Math.Floor(amount));
@@ -88,7 +98,7 @@ internal static class UfcPages
     var page = new Dictionary<string, string>(StringComparer.Ordinal);
     if (kilograms is not { } fuel) return page;
     var units = UnitSystem.For(new UnitSettings(), state.Aircraft);
-    page["UFC_OptionDisplay1"] = FuelText(units.Fuel == FuelUnit.Kilograms ? fuel : fuel * PoundsPerKilogram);
+    SetFuel(page, units.Fuel == FuelUnit.Kilograms ? fuel : fuel * PoundsPerKilogram);
     return page;
   }
 }
